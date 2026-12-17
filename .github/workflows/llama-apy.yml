@@ -1,0 +1,43 @@
+name: APY DefiLlama
+
+on:
+  schedule:
+    - cron: '17 * * * *'   # cada hora
+  workflow_dispatch:        # botón "Run workflow" para lanzarlo a mano
+
+permissions:
+  contents: write
+
+jobs:
+  apy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Descargar APY de DefiLlama (solo datos públicos de pools, sin wallets)
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request, datetime
+
+          def lines(f):
+              if not os.path.exists(f): return set()
+              return {l.split('#')[0].strip() for l in open(f) if l.split('#')[0].strip()}
+
+          projects = lines('llama-projects.txt')
+          ids = lines('llama-ids.txt')
+          req = urllib.request.Request('https://yields.llama.fi/pools', headers={'User-Agent': 'investor-os-apy'})
+          data = json.load(urllib.request.urlopen(req, timeout=120))['data']
+          keys = ('pool', 'project', 'chain', 'symbol', 'poolMeta', 'apy', 'apyBase', 'apyReward', 'tvlUsd')
+          keep = [{k: p.get(k) for k in keys} for p in data
+                  if p['pool'] in ids or (p['project'] in projects and (p.get('tvlUsd') or 0) >= 10000)]
+          out = {'updated': datetime.datetime.now(datetime.timezone.utc).isoformat(), 'data': keep}
+          json.dump(out, open('llama-apy.json', 'w'), separators=(',', ':'))
+          print(len(keep), 'pools')
+          PY
+
+      - name: Guardar en el repo
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add llama-apy.json
+          git diff --cached --quiet || (git commit -m "APY DefiLlama $(date -u +%H:%M)" && git push)

@@ -1,0 +1,5 @@
+# IDs sueltos de DefiLlama (uno por línea) de protocolos que no están en llama-projects.txt.
+# El ID es el que aparece en la URL de la pool en defillama.com/yields/pool/<ID>
+62048f53-e93d-4c48-b925-50053037a00d   # Nest WHYPE/UBTC
+50b63c78-5597-42c0-a531-d593c9e482b9   # Nest WHYPE/UETH
+747795c7-837b-5b87-887c-208244ee9dbe   # Nest USDV/USDC

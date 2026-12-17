@@ -1,0 +1,8 @@
+# Protocolos de DefiLlama que se copian enteros (pools con TVL >= 10k $).
+# Así puedes buscar y elegir pools desde la app sin tocar este archivo.
+nest-cl
+nest-amm
+monetrix-usdm
+monetrix-mxhype
+hyperlend-pooled
+kamino-lend
