@@ -965,6 +965,10 @@
       width: 26px; height: 26px; border-radius: 50%; object-fit: cover;
       background: var(--btc-soft); flex-shrink: 0;
     }
+    .tok-ico { display: inline-block; border-radius: 50%; object-fit: cover; vertical-align: -0.22em; flex-shrink: 0; }
+    .ticker-chip .tok-ico { margin-right: 1px; }
+    .pair-icos { display: inline-flex; margin-right: 6px; vertical-align: -0.25em; }
+    .pair-icos .tok-ico + .tok-ico { margin-left: -6px; box-shadow: 0 0 0 2px var(--glass-bg); }
 
     /* Chart containers */
     .chart-box-lg { position: relative; height: 270px; width: 100%; }
@@ -2367,6 +2371,50 @@
     function todayLocal() { return new Date().toLocaleDateString('sv-SE'); }
     function haptic(p = 20) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
 
+    // Logos originales de los tokens, incluidos en la app (funcionan sin conexión). Iconos: cryptocurrency-icons (CC0) y Trust Wallet assets.
+    const TOKEN_LOGOS = {
+      BTC: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIj48Y2lyY2xlIGN4PSIxNiIgY3k9IjE2IiByPSIxNiIgZmlsbD0iI0Y3OTMxQSIvPjxwYXRoIGZpbGw9IiNGRkYiIGZpbGwtcnVsZT0ibm9uemVybyIgZD0iTTIzLjE4OSAxNC4wMmMuMzE0LTIuMDk2LTEuMjgzLTMuMjIzLTMuNDY1LTMuOTc1bC43MDgtMi44NC0xLjcyOC0uNDMtLjY5IDIuNzY1Yy0uNDU0LS4xMTQtLjkyLS4yMi0xLjM4NS0uMzI2bC42OTUtMi43ODNMMTUuNTk2IDZsLS43MDggMi44MzljLS4zNzYtLjA4Ni0uNzQ2LS4xNy0xLjEwNC0uMjZsLjAwMi0uMDA5LTIuMzg0LS41OTUtLjQ2IDEuODQ2czEuMjgzLjI5NCAxLjI1Ni4zMTJjLjcuMTc1LjgyNi42MzguODA1IDEuMDA2bC0uODA2IDMuMjM1Yy4wNDguMDEyLjExLjAzLjE4LjA1N2wtLjE4My0uMDQ1LTEuMTMgNC41MzJjLS4wODYuMjEyLS4zMDMuNTMxLS43OTMuNDEuMDE4LjAyNS0xLjI1Ni0uMzEzLTEuMjU2LS4zMTNsLS44NTggMS45NzggMi4yNS41NjFjLjQxOC4xMDUuODI4LjIxNSAxLjIzMS4zMThsLS43MTUgMi44NzIgMS43MjcuNDMuNzA4LTIuODRjLjQ3Mi4xMjcuOTMuMjQ1IDEuMzc4LjM1N2wtLjcwNiAyLjgyOCAxLjcyOC40My43MTUtMi44NjZjMi45NDguNTU4IDUuMTY0LjMzMyA2LjA5Ny0yLjMzMy43NTItMi4xNDYtLjAzNy0zLjM4NS0xLjU4OC00LjE5MiAxLjEzLS4yNiAxLjk4LTEuMDAzIDIuMjA3LTIuNTM4em0tMy45NSA1LjUzOGMtLjUzMyAyLjE0Ny00LjE0OC45ODYtNS4zMi42OTVsLjk1LTMuODA1YzEuMTcyLjI5MyA0LjkyOS44NzIgNC4zNyAzLjExem0uNTM1LTUuNTY5Yy0uNDg3IDEuOTUzLTMuNDk1Ljk2LTQuNDcuNzE3bC44Ni0zLjQ1Yy45NzUuMjQzIDQuMTE4LjY5NiAzLjYxIDIuNzMzeiIvPjwvZz48L3N2Zz4=',
+      ETH: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIj48Y2lyY2xlIGN4PSIxNiIgY3k9IjE2IiByPSIxNiIgZmlsbD0iIzYyN0VFQSIvPjxnIGZpbGw9IiNGRkYiIGZpbGwtcnVsZT0ibm9uemVybyI+PHBhdGggZmlsbC1vcGFjaXR5PSIuNjAyIiBkPSJNMTYuNDk4IDR2OC44N2w3LjQ5NyAzLjM1eiIvPjxwYXRoIGQ9Ik0xNi40OTggNEw5IDE2LjIybDcuNDk4LTMuMzV6Ii8+PHBhdGggZmlsbC1vcGFjaXR5PSIuNjAyIiBkPSJNMTYuNDk4IDIxLjk2OHY2LjAyN0wyNCAxNy42MTZ6Ii8+PHBhdGggZD0iTTE2LjQ5OCAyNy45OTV2LTYuMDI4TDkgMTcuNjE2eiIvPjxwYXRoIGZpbGwtb3BhY2l0eT0iLjIiIGQ9Ik0xNi40OTggMjAuNTczbDcuNDk3LTQuMzUzLTcuNDk3LTMuMzQ4eiIvPjxwYXRoIGZpbGwtb3BhY2l0eT0iLjYwMiIgZD0iTTkgMTYuMjJsNy40OTggNC4zNTN2LTcuNzAxeiIvPjwvZz48L2c+PC9zdmc+',
+      SOL: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzIiIGhlaWdodD0iMzIiIHZpZXdCb3g9IjAgMCAzMiAzMiIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9InNvbGciIHgxPSI3IiB5MT0iMjMiIHgyPSIyNSIgeTI9IjkiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiM5OTQ1RkYiLz48c3RvcCBvZmZzZXQ9Ii41IiBzdG9wLWNvbG9yPSIjODc1MkYzIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMTRGMTk1Ii8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PGcgZmlsbD0ibm9uZSI+PGNpcmNsZSBmaWxsPSIjMDAwIiBjeD0iMTYiIGN5PSIxNiIgcj0iMTYiLz48cGF0aCBkPSJNOS45MjUgMTkuNjg3YS41OS41OSAwIDAxLjQxNS0uMTdoMTQuMzY2YS4yOS4yOSAwIDAxLjIwNy40OTdsLTIuODM4IDIuODE1YS41OS41OSAwIDAxLS40MTUuMTcxSDcuMjk0YS4yOTEuMjkxIDAgMDEtLjIwNy0uNDk4bDIuODM4LTIuODE1em0wLTEwLjUxN0EuNTkuNTkgMCAwMTEwLjM0IDloMTQuMzY2Yy4yNjEgMCAuMzkyLjMxNC4yMDcuNDk4bC0yLjgzOCAyLjgxNWEuNTkuNTkgMCAwMS0uNDE1LjE3SDcuMjk0YS4yOTEuMjkxIDAgMDEtLjIwNy0uNDk3TDkuOTI1IDkuMTd6bTEyLjE1IDUuMjI1YS41OS41OSAwIDAwLS40MTUtLjE3SDcuMjk0YS4yOTEuMjkxIDAgMDAtLjIwNy40OThsMi44MzggMi44MTVjLjExLjEwOS4yNi4xNy40MTUuMTdoMTQuMzY2YS4yOTEuMjkxIDAgMDAuMjA3LS40OThsLTIuODM4LTIuODE1eiIgZmlsbD0idXJsKCNzb2xnKSIvPjwvZz48L3N2Zz4=',
+      BNB: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PGcgZmlsbD0ibm9uZSI+PGNpcmNsZSBjeD0iMTYiIGN5PSIxNiIgcj0iMTYiIGZpbGw9IiNGM0JBMkYiLz48cGF0aCBmaWxsPSIjRkZGIiBkPSJNMTIuMTE2IDE0LjQwNEwxNiAxMC41MmwzLjg4NiAzLjg4NiAyLjI2LTIuMjZMMTYgNmwtNi4xNDQgNi4xNDQgMi4yNiAyLjI2ek02IDE2bDIuMjYtMi4yNkwxMC41MiAxNmwtMi4yNiAyLjI2TDYgMTZ6bTYuMTE2IDEuNTk2TDE2IDIxLjQ4bDMuODg2LTMuODg2IDIuMjYgMi4yNTlMMTYgMjZsLTYuMTQ0LTYuMTQ0LS4wMDMtLjAwMyAyLjI2My0yLjI1N3pNMjEuNDggMTZsMi4yNi0yLjI2TDI2IDE2bC0yLjI2IDIuMjZMMjEuNDggMTZ6bS0zLjE4OC0uMDAyaC4wMDJWMTZMMTYgMTguMjk0bC0yLjI5MS0yLjI5LS4wMDQtLjAwNC4wMDQtLjAwMy40MDEtLjQwMi4xOTUtLjE5NUwxNiAxMy43MDZsMi4yOTMgMi4yOTN6Ii8+PC9nPjwvc3ZnPg==',
+      AAVE: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzIiIGhlaWdodD0iMzIiIHZpZXdCb3g9IjAgMCAzMiAzMiIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIj48Y2lyY2xlIGZpbGw9IiMyRUJBQzYiIGN4PSIxNiIgY3k9IjE2IiByPSIxNiIvPjxwYXRoIGQ9Ik0yMi45MzQgMjEuNTc0bC01LjM1LTEzLjUzMkMxNy4yOCA3LjM0MiAxNi44MzQgNyAxNi4yNDMgN2gtLjQ3M2MtLjU5MiAwLTEuMDM5LjM0My0xLjM0MSAxLjA0MmwtMi4zMjcgNS44OTZoLTEuNzYxYy0uNTI4LjAwMi0uOTU2LjQ0OC0uOTYgMXYuMDE0Yy4wMDQuNTUzLjQzMi45OTkuOTYgMS4wMDFoLjk0NmwtMi4yMjEgNS42MjFhMS4yMzUgMS4yMzUgMCAwMC0uMDY2LjM4NGMwIC4zMTUuMDkyLjU2Mi4yNjMuNzU0LjE3LjE5Mi40MDcuMjg4LjcxLjI4OGEuOTMzLjkzMyAwIDAwLjU1Mi0uMTkyYy4xNy0uMTIzLjI4OS0uMzAyLjM4LS41MDdsMi40NDYtNi4zNDhoMS42OTZjLjUyNy0uMDAyLjk1NS0uNDQ5Ljk2LTEuMDAxdi0uMDI3Yy0uMDA1LS41NTMtLjQzMy0xLS45Ni0xLjAwMWgtLjkwN2wxLjg2Ni00Ljg2N0wyMS4wOTMgMjIuM2MuMDkyLjIwNS4yMS4zODQuMzgxLjUwNy4xNjEuMTIyLjM1NC4xOS41NTMuMTkyLjMwMiAwIC41MzktLjA5Ni43MS0uMjg4LjE3LS4xOTIuMjYyLS40MzkuMjYyLS43NTRhLjk0NC45NDQgMCAwMC0uMDY1LS4zODR6IiBmaWxsPSIjRkZGIi8+PC9nPjwvc3ZnPg==',
+      USDC: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzIiIGhlaWdodD0iMzIiIHZpZXdCb3g9IjAgMCAzMiAzMiIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIj48Y2lyY2xlIGZpbGw9IiMzRTczQzQiIGN4PSIxNiIgY3k9IjE2IiByPSIxNiIvPjxnIGZpbGw9IiNGRkYiPjxwYXRoIGQ9Ik0yMC4wMjIgMTguMTI0YzAtMi4xMjQtMS4yOC0yLjg1Mi0zLjg0LTMuMTU2LTEuODI4LS4yNDMtMi4xOTMtLjcyOC0yLjE5My0xLjU3OCAwLS44NS42MS0xLjM5NiAxLjgyOC0xLjM5NiAxLjA5NyAwIDEuNzA3LjM2NCAyLjAxMSAxLjI3NWEuNDU4LjQ1OCAwIDAwLjQyNy4zMDNoLjk3NWEuNDE2LjQxNiAwIDAwLjQyNy0uNDI1di0uMDZhMy4wNCAzLjA0IDAgMDAtMi43NDMtMi40ODlWOS4xNDJjMC0uMjQzLS4xODMtLjQyNS0uNDg3LS40ODZoLS45MTVjLS4yNDMgMC0uNDI2LjE4Mi0uNDg3LjQ4NnYxLjM5NmMtMS44MjkuMjQyLTIuOTg2IDEuNDU2LTIuOTg2IDIuOTc0IDAgMi4wMDIgMS4yMTggMi43OTEgMy43NzggMy4wOTUgMS43MDcuMzAzIDIuMjU1LjY2OCAyLjI1NSAxLjYzOSAwIC45Ny0uODUzIDEuNjM4LTIuMDExIDEuNjM4LTEuNTg1IDAtMi4xMzMtLjY2Ny0yLjMxNi0xLjU3OC0uMDYtLjI0Mi0uMjQ0LS4zNjQtLjQyNy0uMzY0aC0xLjAzNmEuNDE2LjQxNiAwIDAwLS40MjYuNDI1di4wNmMuMjQzIDEuNTE4IDEuMjE5IDIuNjEgMy4yMyAyLjkxNHYxLjQ1N2MwIC4yNDIuMTgzLjQyNS40ODcuNDg1aC45MTVjLjI0MyAwIC40MjYtLjE4Mi40ODctLjQ4NVYyMS4zNGMxLjgyOS0uMzAzIDMuMDQ3LTEuNTc4IDMuMDQ3LTMuMjE3eiIvPjxwYXRoIGQ9Ik0xMi44OTIgMjQuNDk3Yy00Ljc1NC0xLjctNy4xOTItNi45OC01LjQyNC0xMS42NTMuOTE0LTIuNTUgMi45MjUtNC40OTEgNS40MjQtNS40MDIuMjQ0LS4xMjEuMzY1LS4zMDMuMzY1LS42MDd2LS44NWMwLS4yNDItLjEyMS0uNDI0LS4zNjUtLjQ4NS0uMDYxIDAtLjE4MyAwLS4yNDQuMDZhMTAuODk1IDEwLjg5NSAwIDAwLTcuMTMgMTMuNzE3YzEuMDk2IDMuNCAzLjcxNyA2LjAxIDcuMTMgNy4xMDIuMjQ0LjEyMS40ODggMCAuNTQ4LS4yNDMuMDYxLS4wNi4wNjEtLjEyMi4wNjEtLjI0M3YtLjg1YzAtLjE4Mi0uMTgyLS40MjQtLjM2NS0uNTQ2em02LjQ2LTE4LjkzNmMtLjI0NC0uMTIyLS40ODggMC0uNTQ4LjI0Mi0uMDYxLjA2MS0uMDYxLjEyMi0uMDYxLjI0M3YuODVjMCAuMjQzLjE4Mi40ODUuMzY1LjYwNyA0Ljc1NCAxLjcgNy4xOTIgNi45OCA1LjQyNCAxMS42NTMtLjkxNCAyLjU1LTIuOTI1IDQuNDkxLTUuNDI0IDUuNDAyLS4yNDQuMTIxLS4zNjUuMzAzLS4zNjUuNjA3di44NWMwIC4yNDIuMTIxLjQyNC4zNjUuNDg1LjA2MSAwIC4xODMgMCAuMjQ0LS4wNmExMC44OTUgMTAuODk1IDAgMDA3LjEzLTEzLjcxN2MtMS4wOTYtMy40Ni0zLjc3OC02LjA3LTcuMTMtNy4xNjJ6Ii8+PC9nPjwvZz48L3N2Zz4=',
+      USDT: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIj48Y2lyY2xlIGN4PSIxNiIgY3k9IjE2IiByPSIxNiIgZmlsbD0iIzI2QTE3QiIvPjxwYXRoIGZpbGw9IiNGRkYiIGQ9Ik0xNy45MjIgMTcuMzgzdi0uMDAyYy0uMTEuMDA4LS42NzcuMDQyLTEuOTQyLjA0Mi0xLjAxIDAtMS43MjEtLjAzLTEuOTcxLS4wNDJ2LjAwM2MtMy44ODgtLjE3MS02Ljc5LS44NDgtNi43OS0xLjY1OCAwLS44MDkgMi45MDItMS40ODYgNi43OS0xLjY2djIuNjQ0Yy4yNTQuMDE4Ljk4Mi4wNjEgMS45ODguMDYxIDEuMjA3IDAgMS44MTItLjA1IDEuOTI1LS4wNnYtMi42NDNjMy44OC4xNzMgNi43NzUuODUgNi43NzUgMS42NTggMCAuODEtMi44OTUgMS40ODUtNi43NzUgMS42NTdtMC0zLjU5di0yLjM2Nmg1LjQxNFY3LjgxOUg4LjU5NXYzLjYwOGg1LjQxNHYyLjM2NWMtNC40LjIwMi03LjcwOSAxLjA3NC03LjcwOSAyLjExOCAwIDEuMDQ0IDMuMzA5IDEuOTE1IDcuNzA5IDIuMTE4djcuNTgyaDMuOTEzdi03LjU4NGM0LjM5My0uMjAyIDcuNjk0LTEuMDczIDcuNjk0LTIuMTE2IDAtMS4wNDMtMy4zMDEtMS45MTQtNy42OTQtMi4xMTciLz48L2c+PC9zdmc+',
+      HYPE: 'data:image/png;base64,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'
+    };
+    const LOGO_ALIAS = { UBTC: 'BTC', WBTC: 'BTC', CBBTC: 'BTC', MXBTC: 'BTC', UETH: 'ETH', WETH: 'ETH', STETH: 'ETH', WSOL: 'SOL', WBNB: 'BNB', WHYPE: 'HYPE', KHYPE: 'HYPE', MXHYPE: 'HYPE', USDT0: 'USDT', USDC_E: 'USDC' };
+    const CG_ID_SYM = { bitcoin: 'BTC', ethereum: 'ETH', solana: 'SOL', binancecoin: 'BNB', hyperliquid: 'HYPE', aave: 'AAVE', 'usd-coin': 'USDC', tether: 'USDT' };
+    function logoKey(x) {
+      if (!x) return '';
+      const raw = typeof x === 'string' ? x : (x.symbol || CG_ID_SYM[x.id] || '');
+      let k = String(CG_ID_SYM[String(raw).toLowerCase()] || raw).toUpperCase().replace('.', '_');
+      return TOKEN_LOGOS[k] ? k : (LOGO_ALIAS[k] && TOKEN_LOGOS[LOGO_ALIAS[k]] ? LOGO_ALIAS[k] : '');
+    }
+    // Logo de un token: el original incluido si lo hay; si no, el de CoinGecko.
+    function logoFor(x) {
+      const k = logoKey(x);
+      if (k) return TOKEN_LOGOS[k];
+      if (x && typeof x === 'object') return x.image || x.thumb || '';
+      const c = getCoinByTickerOrId(x);
+      return c ? (c.image || c.thumb || '') : '';
+    }
+    function tokIco(sym, size = 18) {
+      const src = logoFor(sym);
+      return src ? `<img src="${escapeHtml(src)}" alt="" class="tok-ico" style="width:${size}px;height:${size}px;" onerror="this.remove()">` : '';
+    }
+    function pairIcos(a, b, size = 18) {
+      const A = tokIco(a, size), B = tokIco(b, size);
+      if (!A && !B) return '';
+      return `<span class="pair-icos">${A}${B}</span>`;
+    }
+    const LOGO_IMGS = {};
+    function logoImg(k) {
+      if (!TOKEN_LOGOS[k]) return null;
+      if (!LOGO_IMGS[k]) { const im = new Image(); im.src = TOKEN_LOGOS[k]; LOGO_IMGS[k] = im; }
+      return LOGO_IMGS[k];
+    }
+    Object.keys(TOKEN_LOGOS).forEach(logoImg);
+
     const COIN_FX = {
       BTC:  { symbol: '₿', colors: ['#E8E32B', '#FBBF24', '#f59e0b'] },
       UBTC: { symbol: '₿', colors: ['#E8E32B', '#FBBF24', '#f59e0b'] },
@@ -2395,7 +2443,10 @@
           fxCtx.globalAlpha = Math.max(0, Math.min(1, p.alpha));
           fxCtx.translate(p.x, p.y);
           fxCtx.rotate(p.rot);
-          if (p.type === 'symbol') {
+          if (p.type === 'logo' && p.img && p.img.complete && p.img.naturalWidth) {
+            fxCtx.shadowColor = p.color; fxCtx.shadowBlur = 16;
+            fxCtx.drawImage(p.img, -p.size / 2, -p.size / 2, p.size, p.size);
+          } else if (p.type === 'symbol') {
             fxCtx.font = `800 ${p.size}px Inter, sans-serif`;
             fxCtx.textAlign = 'center'; fxCtx.textBaseline = 'middle';
             fxCtx.shadowColor = p.color; fxCtx.shadowBlur = 14;
@@ -2416,18 +2467,19 @@
     function triggerCoinAnim(ticker) {
       const t = String(ticker || 'BTC').toUpperCase();
       const cfg = COIN_FX[t] || { symbol: t.slice(0, 3), colors: ['#E8E32B', '#38BDF8', '#10b981'] };
+      const lk = logoKey(t), lim = lk ? logoImg(lk) : null;
       const cx = fxCanvas.width / 2, cy = fxCanvas.height * 0.38;
       haptic(25);
       for (let i = 0; i < 20; i++) {
         const ang = (Math.PI * 2 * i) / 20 + (Math.random() - 0.5) * 0.35;
         const spd = 1.1 + Math.random() * 2.1;
         fxParticles.push({
-          type: 'symbol', symbol: cfg.symbol,
+          type: lim ? 'logo' : 'symbol', symbol: cfg.symbol, img: lim,
           x: cx + (Math.random() - 0.5) * 90, y: cy + (Math.random() - 0.5) * 50,
           vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 1.5,
           gravity: 0.04, sway: 0.35, phase: Math.random() * Math.PI * 2,
           rot: (Math.random() - 0.5) * 0.4, vRot: (Math.random() - 0.5) * 0.02,
-          size: 18 + Math.random() * 12, color: cfg.colors[i % cfg.colors.length],
+          size: lim ? 24 + Math.random() * 14 : 18 + Math.random() * 12, color: cfg.colors[i % cfg.colors.length],
           alpha: 1, decay: 0.0040 + Math.random() * 0.0015
         });
       }
@@ -2440,12 +2492,12 @@
       const colors = ['#E8E32B', '#FBBF24', '#10b981'];
       for (let i = 0; i < 24; i++) {
         fxParticles.push({
-          type: i % 2 === 0 ? 'symbol' : 'spark', symbol: i % 4 === 0 ? '₿' : '$',
+          type: i % 2 === 0 ? 'logo' : 'spark', symbol: i % 4 === 0 ? '₿' : '$', img: logoImg(i % 4 === 0 ? 'BTC' : 'USDC'),
           x: w * 0.14 + Math.random() * (w * 0.72), y: h * 0.78 + Math.random() * 40,
           vx: (Math.random() - 0.5) * 0.65, vy: -1.3 - Math.random() * 1.7,
           gravity: -0.007, sway: 0.45, phase: Math.random() * Math.PI * 2,
           rot: 0, vRot: (Math.random() - 0.5) * 0.02,
-          size: i % 2 === 0 ? 19 + Math.random() * 9 : 3 + Math.random() * 2,
+          size: i % 2 === 0 ? 22 + Math.random() * 10 : 3 + Math.random() * 2,
           color: colors[i % colors.length], alpha: 1, decay: 0.0040 + Math.random() * 0.0015
         });
       }
@@ -2915,7 +2967,7 @@
         const ch = Number(c.price_change_percentage_24h) || 0;
         const col = ch >= 0 ? 'var(--emerald)' : 'var(--crimson)';
         return `<span class="ticker-chip" onclick="openCoinMetricsModal('${c.id}')">
-          <strong class="c-btc">${String(c.symbol).toUpperCase()}</strong>
+          ${tokIco(c, 14)}<strong class="c-btc">${String(c.symbol).toUpperCase()}</strong>
           <span>${fmtUSD(c.current_price)}</span>
           <span style="color:${col};font-size:0.68rem;">${fmtPct(ch)}</span>
         </span>`;
@@ -3073,7 +3125,7 @@
     function renderSelectedCoinPreview(c) {
       return `<div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-2">
-          <img src="${escapeHtml(c.image || '')}" onerror="this.style.display='none'" class="coin-logo" />
+          <img src="${escapeHtml(logoFor(c))}" onerror="this.style.display='none'" class="coin-logo" />
           <div>
             <div class="bold small">${escapeHtml(c.name)} <span class="c-btc">(${String(c.symbol).toUpperCase()})</span></div>
             <div class="xs muted">Rank #${c.market_cap_rank || '—'} · Live: <strong>${fmtUSD(c.current_price)}</strong></div>
@@ -3098,7 +3150,7 @@
           resBox.innerHTML = coins.map(c => `
             <div class="cg-result" onclick="pickCgCoin('${c.id}', '${escapeHtml(c.symbol)}', '${escapeHtml(c.name)}', '${escapeHtml(c.thumb || '')}', ${c.market_cap_rank || 0})">
               <div class="flex items-center gap-2">
-                <img src="${escapeHtml(c.thumb || '')}" onerror="this.style.display='none'" class="coin-logo" />
+                <img src="${escapeHtml(logoFor(c))}" onerror="this.style.display='none'" class="coin-logo" />
                 <div><div class="bold small">${escapeHtml(c.name)} <span class="c-btc">(${String(c.symbol).toUpperCase()})</span></div><div class="xs muted">ID: ${escapeHtml(c.id)}</div></div>
               </div>
               <span class="badge b-btc">#${c.market_cap_rank || '—'}</span>
@@ -3149,7 +3201,7 @@
             ${Object.values(marketCache).slice(0, 8).map(c => `
               <div class="cg-result" onclick="openCoinMetricsModal('${c.id}')">
                 <div class="flex items-center gap-2">
-                  <img src="${escapeHtml(c.image || '')}" onerror="this.style.display='none'" class="coin-logo" />
+                  <img src="${escapeHtml(logoFor(c))}" onerror="this.style.display='none'" class="coin-logo" />
                   <div><div class="bold small">${escapeHtml(c.name)} <span class="c-btc">(${String(c.symbol).toUpperCase()})</span></div><div class="xs muted">Rank #${c.market_cap_rank || '—'} · MCap ${fmtCompact(c.market_cap)}</div></div>
                 </div>
                 <div class="text-right"><div class="bold small">${fmtUSD(c.current_price)}</div><div class="xs ${(c.price_change_percentage_24h || 0) >= 0 ? 'c-emerald' : 'c-crimson'}">${fmtPct(c.price_change_percentage_24h || 0)}</div></div>
@@ -3171,7 +3223,7 @@
           const d = await r.json();
           box.innerHTML = (d.coins || []).slice(0, 10).map(c => `
             <div class="cg-result" onclick="openCoinMetricsModal('${c.id}', true)">
-              <div class="flex items-center gap-2"><img src="${escapeHtml(c.thumb || '')}" onerror="this.style.display='none'" class="coin-logo" /><div><div class="bold small">${escapeHtml(c.name)} <span class="c-btc">(${String(c.symbol).toUpperCase()})</span></div><div class="xs muted">Pulsa para ver métricas</div></div></div>
+              <div class="flex items-center gap-2"><img src="${escapeHtml(logoFor(c))}" onerror="this.style.display='none'" class="coin-logo" /><div><div class="bold small">${escapeHtml(c.name)} <span class="c-btc">(${String(c.symbol).toUpperCase()})</span></div><div class="xs muted">Pulsa para ver métricas</div></div></div>
               <span class="badge b-btc">#${c.market_cap_rank || '—'}</span>
             </div>`).join('') || `<div class="xs muted text-center">Sin resultados</div>`;
         } catch (e) { box.innerHTML = `<div class="xs c-amber text-center">Rate-limit de CoinGecko. Intenta en unos segundos.</div>`; }
@@ -3217,7 +3269,7 @@
         body: `
           <div class="flex items-center justify-between gap-2 mb-3">
             <div class="flex items-center gap-2">
-              <img src="${escapeHtml(c.image || '')}" onerror="this.style.display='none'" class="coin-logo" style="width:36px;height:36px;" />
+              <img src="${escapeHtml(logoFor(c))}" onerror="this.style.display='none'" class="coin-logo" style="width:36px;height:36px;" />
               <div><div class="kpi-val c-btc">${fmtUSD(c.current_price)}</div><div class="xs muted">Vol/MCap: ${volMc !== null ? volMc.toFixed(2) + '%' : '—'} · MC/FDV: ${mcFdv !== null ? mcFdv.toFixed(1) + '%' : '—'}</div></div>
             </div>
             <span class="badge ${p24h >= 0 ? 'b-green' : 'b-red'}">${fmtPct(p24h)} (24h)</span>
@@ -3828,7 +3880,7 @@
           return { val, cost, html: `
             <div class="tk-row ${openTokenRows.has(sp.id) ? 'open' : ''}" data-tk="${sp.id}">
               <button type="button" class="tk-head" onclick="toggleTokenRow('${sp.id}')" aria-expanded="${openTokenRows.has(sp.id)}">
-                <img src="${escapeHtml(coin?.image || '')}" onerror="this.style.display='none'" class="coin-logo" alt="" />
+                <img src="${escapeHtml(logoFor(coin || sp.ticker))}" onerror="this.style.display='none'" class="coin-logo" alt="" />
                 <span class="tk-id"><span class="bold small">${escapeHtml(sp.ticker)}</span><span class="xs muted">${dTok(sp.qty)} ${escapeHtml(sp.ticker)} · Compra: ${dUSD(sp.buy)}</span></span>
                 <span class="tk-val"><span class="bold small">${dUSD(val)}</span><span class="xs ${pnl >= 0 ? 'c-emerald' : 'c-crimson'}">${dSignedUSD(pnl)} (${fmtPct(roi)})</span></span>
                 <svg class="tk-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
@@ -3872,7 +3924,7 @@
                   <div class="glass-inner clickable" onclick="openPoolDetail('${p.id}')">
                     <div class="flex justify-between items-start gap-2 mb-1">
                       <div>
-                        <div class="bold small">${escapeHtml(p.pair)} <span class="muted">· ${escapeHtml(p.proto)}</span></div>
+                        <div class="bold small">${pairIcos(p.tokenA, p.tokenB)}${escapeHtml(p.pair)} <span class="muted">· ${escapeHtml(p.proto)}</span></div>
                         <div class="xs muted">${escapeHtml(getWalletById(p.walletId).code)} · Fase ${p.phase} · ${apyLine(p)}</div>${p.rangeMode === 'beefy' ? '' : rangeLine(p)}
                       </div>
                       <div class="text-right">
@@ -3949,7 +4001,7 @@
                 <div class="glass-card">
                   <div class="flex justify-between items-start mb-2">
                     <div>
-                      <div class="flex items-center gap-1"><strong style="font-size:1rem;">${escapeHtml(pos.ticker)}</strong><span class="badge ${pos.side === 'LONG' ? 'b-green' : 'b-red'}">${pos.side} ${pos.leverage}x</span><span class="badge b-btc">${escapeHtml(getWalletById(pos.walletId).code)}</span></div>
+                      <div class="flex items-center gap-1">${tokIco(pos.ticker, 22)}<strong style="font-size:1rem;">${escapeHtml(pos.ticker)}</strong><span class="badge ${pos.side === 'LONG' ? 'b-green' : 'b-red'}">${pos.side} ${pos.leverage}x</span><span class="badge b-btc">${escapeHtml(getWalletById(pos.walletId).code)}</span></div>
                       <div class="xs muted">${escapeHtml(pos.proto)} · Tamaño: ${dUSD(m.notional)}</div>
                     </div>
                     <div class="text-right"><div class="bold ${col}" style="font-size:1.05rem;">${dSignedUSD(m.pnl)}</div><div class="xs ${col}">ROE ${fmtPct(m.roePct)}</div></div>
@@ -4403,7 +4455,7 @@
         return `
           <div class="glass-inner clickable" style="${hit30 ? 'border-color:var(--emerald);' : ''}" onclick="openPoolDetail('${p.id}')">
             <div class="flex justify-between items-start gap-2 mb-2">
-              <div><div class="bold small">${escapeHtml(p.pair)} <span class="muted" style="font-weight:500;">· ${escapeHtml(p.proto)}</span></div><div class="xs muted">${escapeHtml(getWalletById(p.walletId).code)} · ${apyLine(p)}</div></div>
+              <div><div class="bold small">${pairIcos(p.tokenA, p.tokenB)}${escapeHtml(p.pair)} <span class="muted" style="font-weight:500;">· ${escapeHtml(p.proto)}</span></div><div class="xs muted">${escapeHtml(getWalletById(p.walletId).code)} · ${apyLine(p)}</div></div>
               <span class="badge ${isOut ? 'b-amber' : 'b-green'}">${p.status}</span>
             </div>
             <div class="grid grid-3 mb-2" style="grid-template-columns:repeat(3,1fr);">
@@ -4425,7 +4477,7 @@
         return `
           <div class="glass-inner clickable" onclick="openPoolDetail('${p.id}')">
             <div class="flex justify-between items-start mb-2">
-              <div><div class="bold small">${escapeHtml(p.pair)} <span class="muted">· ${escapeHtml(p.proto)}</span></div><div class="xs muted">${escapeHtml(getWalletById(p.walletId).code)} · ${apyLine(p)}</div><div class="xs muted">Fees: ${discreteMode ? '••••' : '+' + fmtUSD(p.feesReinvUsd)}</div></div>
+              <div><div class="bold small">${pairIcos(p.tokenA, p.tokenB)}${escapeHtml(p.pair)} <span class="muted">· ${escapeHtml(p.proto)}</span></div><div class="xs muted">${escapeHtml(getWalletById(p.walletId).code)} · ${apyLine(p)}</div><div class="xs muted">Fees: ${discreteMode ? '••••' : '+' + fmtUSD(p.feesReinvUsd)}</div></div>
               <div class="bold c-amber">${dUSD(p.currentVal)}</div>
             </div>
             <div class="flex justify-between xs mb-1"><span>Graduación: ${dUSD(p.currentVal)} / ${dUSD(target)}</span><strong class="${ready ? 'c-emerald' : 'c-btc'}">${gPct.toFixed(1)}%</strong></div>
