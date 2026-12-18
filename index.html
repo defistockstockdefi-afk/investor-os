@@ -9,6 +9,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <script>if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
+  <script>try{var _sk=localStorage.getItem('investor_os_skin');if(_sk&&_sk!=='actual')document.documentElement.setAttribute('data-skin',_sk)}catch(e){}</script>
   <meta name="claude:search" content="Panel personal de inversión cripto: patrimonio, ROI por estrategia y wallet, acumulación de tokens con plan de venta por tramos, registro de compras y ventas, indicadores de ciclo (máximo histórico, halving, dominancia), simulador de caída con LTV y precios de liquidación, alertas de riesgo, pools DeFi, futuros, plan de retiro en BTC y bitácora. Interfaz oscura estilo app Android. Similar a un portfolio tracker." />
   <script>
 /* chart-lite: gráficos mínimos sin dependencias (línea + doughnut) compatibles con el subconjunto
@@ -1460,7 +1461,163 @@
     .glass-card.cc-anim > :not(.cc-bar) { animation:ccIn .32s cubic-bezier(.2,.8,.2,1); }
     @keyframes ccIn { from { opacity:0; transform:translateY(-6px); } to { opacity:1; transform:none; } }
     .cc-bar:focus-visible, .pg-chip:focus-visible { outline:2px solid var(--btc); outline-offset:3px; border-radius:8px; }
+  
+    /* ===== Cabecera compacta + widget bitcoiner ===== */
+    .glass-header > .container { overflow:visible; }
+    .hdr-row { display:flex; align-items:center; gap:.5rem; min-height:40px; }
+    .hdr-row .btc-emblem { width:32px; height:32px; font-size:1.05rem; }
+    .hdr-title { min-width:0; flex-shrink:0; }
+    .hdr-name { font-size:.84rem; line-height:1.15; white-space:nowrap; }
+    #lastUpdateText { white-space:nowrap; font-size:.64rem; }
+    #lastUpdateText .lu-word { display:none; }
+    .hdr-tools { position:relative; display:flex; align-items:center; gap:4px; flex-shrink:0; }
+    .header-sq-btn.hdr-mini { width:30px; height:30px; border-radius:50%; position:relative; padding:0; }
+    .hdr-live-dot { position:absolute; top:3px; right:3px; width:7px; height:7px; border-radius:50%; background:var(--emerald); box-shadow:0 0 6px var(--emerald); display:none; }
+    html.is-live .hdr-live-dot { display:block; }
+    .hdr-pop { position:absolute; right:0; top:calc(100% + 8px); display:flex; gap:6px; padding:6px;
+      background:var(--glass-bg-strong); border:1px solid var(--glass-border); border-radius:999px;
+      box-shadow:0 12px 28px -10px rgba(0,0,0,.55); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
+      opacity:0; transform:translateY(-6px) scale(.96); pointer-events:none; transition:opacity .18s, transform .18s; z-index:120; }
+    .hdr-pop.open { opacity:1; transform:none; pointer-events:auto; }
+    .hdr-live input { position:absolute; opacity:0; width:0; height:0; }
+    .hdr-live { cursor:pointer; }
+    .hdr-live-lbl { position:absolute; bottom:-3px; right:-4px; font-size:8px; font-weight:800; line-height:1; padding:1px 3px; border-radius:6px; background:var(--surface-inner); border:1px solid var(--glass-border); color:var(--text-secondary); }
+    .hdr-live:has(input:checked) { color:var(--emerald); border-color:var(--emerald); }
+    .hdr-live:has(input:checked) .hdr-live-lbl { color:var(--emerald); }
+    #btnRefresh.spin svg { animation:hdrspin .8s linear infinite; }
+    @keyframes hdrspin { to { transform:rotate(360deg); } }
+
+    .btcw { flex:1 1 auto; min-width:0; height:38px; display:flex; align-items:center; gap:8px; padding:0 10px;
+      border-radius:12px; border:1px solid var(--btc-border); background:var(--btc-soft); color:var(--text-primary);
+      cursor:pointer; overflow:hidden; text-align:left; font-family:inherit; position:relative; -webkit-tap-highlight-color:transparent; }
+    .btcw-ico { font-size:1rem; flex-shrink:0; color:var(--btc); line-height:1; }
+    .btcw-main { min-width:0; flex:1; display:flex; flex-direction:column; justify-content:center; }
+    .btcw-top { font-size:.78rem; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.15; font-variant-numeric:tabular-nums; }
+    .btcw-sub { font-size:.6rem; color:var(--text-secondary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.2; }
+    .btcw-bar { position:absolute; left:0; bottom:0; height:2px; background:var(--btc); transition:width .6s; }
+    .btcw-clock { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:1.02rem; letter-spacing:.04em; font-weight:800; }
+    .btcw-digit { display:inline-block; min-width:.62em; text-align:center; padding:0 1px; margin:0 1px; border-radius:3px; background:rgba(0,0,0,.28); color:var(--btc); }
+    [data-theme="light"] .btcw-digit { background:rgba(0,0,0,.08); }
+    .btcw-fees { display:flex; gap:4px; }
+    .btcw-fee { font-size:.72rem; font-weight:800; padding:1px 5px; border-radius:6px; font-variant-numeric:tabular-nums; }
+    .btcw-fee.l { background:rgba(46,204,113,.16); color:var(--emerald); }
+    .btcw-fee.m { background:rgba(232,227,43,.16); color:var(--btc); }
+    .btcw-fee.h { background:rgba(231,76,60,.16); color:var(--crimson); }
+    .btcw-fade { animation:btcwfade .35s ease; }
+    @keyframes btcwfade { from { opacity:0; transform:translateY(4px); } to { opacity:1; transform:none; } }
+    .btcw-dots { position:absolute; right:5px; top:50%; transform:translateY(-50%); display:flex; flex-direction:column; gap:2px; }
+    .btcw:has(.btcw-dots) { padding-right:14px; }
+    .btcw-dots i { width:3px; height:3px; border-radius:50%; background:var(--text-muted, #777); opacity:.5; }
+    .btcw-dots i.on { background:var(--btc); opacity:1; }
+    .pick-list button { display:flex; align-items:center; gap:10px; width:100%; text-align:left; padding:11px 12px; margin:0 0 6px; border-radius:12px;
+      border:1px solid var(--glass-border); background:var(--surface-inner); color:var(--text-primary); cursor:pointer; font:inherit; }
+    .pick-list button.on { border-color:var(--btc); box-shadow:0 0 0 1px var(--btc) inset; }
+    .pick-list .pk-ico { width:26px; text-align:center; font-size:1.1rem; }
+    .pick-list .pk-sw { width:34px; height:22px; border-radius:7px; flex-shrink:0; border:1px solid var(--glass-border); }
+    .pick-list small { display:block; color:var(--text-secondary); font-size:.72rem; }
+    @media (max-width:380px) { .hdr-name .c-btc { display:none; } .btcw { padding:0 7px; gap:6px; } }
   </style>
+<style id="skin-mempool">
+html[data-skin="mempool"] {--bg-base:#11131f; --glass-bg:#1b1e33; --glass-bg-strong:rgba(17,19,31,.95); --glass-border:#2b2f4d; --glass-shadow:0 6px 0 #0b0c16, 0 18px 30px -16px rgba(0,0,0,.8);
+  --surface-inner:#151829; --input-bg:#12142a; --modal-bg:#181b2e; --text-primary:#e8eaff; --text-secondary:#9aa0c8; --text-muted:#666c96;
+  --btc:#f7931a; --btc-soft:rgba(247,147,26,.14); --btc-border:rgba(247,147,26,.5); --emerald:#3bcc7e; --crimson:#ff5a6e; --purple:#9b6bff; --cyan:#4fa8ff;
+  --clay-grad:linear-gradient(135deg,#9b6bff,#4fa8ff); --clay-ink:#fff; --pill-on-bg:rgba(155,107,255,.2); --pill-on-ring:rgba(155,107,255,.55); --pill-on-ink:#c6b0ff;
+  --menu-surface:#1b1e33; --menu-border:#2b2f4d; --chart-grid:rgba(155,160,200,.1); --chart-tick:#9aa0c8;}
+html[data-skin="mempool"][data-theme="light"] {--bg-base:#eef0fb; --glass-bg:#ffffff; --glass-bg-strong:rgba(238,240,251,.95); --glass-border:#d3d7f0; --glass-shadow:0 6px 0 #d3d7f0, 0 16px 26px -16px rgba(40,40,100,.3);
+  --surface-inner:#f3f4fd; --input-bg:#fff; --modal-bg:#fff; --text-primary:#1a1d3a; --text-secondary:#555a85; --text-muted:#8b8fb3; --btc:#d97a06;
+  --pill-on-bg:rgba(155,107,255,.14); --pill-on-ink:#6b3ff0; --menu-surface:#fff; --menu-border:#d3d7f0; --chart-grid:rgba(26,29,58,.08); --chart-tick:#555a85;}
+html[data-skin="mempool"] body::before {background-image: linear-gradient(180deg, rgba(155,107,255,.12), transparent 40%);}
+html[data-skin="mempool"] .glass-card, html[data-skin="mempool"] .wallet-header-card {background-image:none; border:1px solid var(--glass-border); border-radius:12px;}
+html[data-skin="mempool"] .glass-card.featured {border-color:var(--btc-border); box-shadow:0 6px 0 rgba(247,147,26,.35), 0 18px 30px -16px rgba(0,0,0,.8);}
+html[data-skin="mempool"] .glass-inner, html[data-skin="mempool"] .pool-kpi-card {border-radius:10px; border:1px solid var(--glass-border); box-shadow:0 3px 0 rgba(0,0,0,.25);}
+html[data-skin="mempool"] .btn-btc, html[data-skin="mempool"] .btn-sumar-stack, html[data-skin="mempool"] .btn-refresh-pill {border-radius:10px; box-shadow:0 4px 0 #5a3db8;}
+html[data-skin="mempool"] .bottom-nav, html[data-skin="mempool"][data-theme="light"] .bottom-nav {background:var(--menu-surface); border:1px solid var(--menu-border); border-radius:14px; box-shadow:0 6px 0 rgba(0,0,0,.3);}
+html[data-skin="mempool"] .b-nav-btn {border-radius:10px;}
+html[data-skin="mempool"] .b-nav-btn.active .svg-base, html[data-skin="mempool"] .b-nav-btn.active .svg-fill-base {stroke:#c6b0ff; fill:rgba(155,107,255,.2);}
+html[data-skin="mempool"] .prog-fill {background:linear-gradient(90deg,#9b6bff,#4fa8ff,#3bcc7e);}
+html[data-skin="mempool"] .modal-box, html[data-skin="mempool"][data-theme="light"] .modal-box {border:1px solid var(--glass-border);}
+</style>
+<style id="skin-eter">
+html[data-skin="eter"] {--bg-base:#14122b; --glass-bg:rgba(36,32,74,.75); --glass-bg-strong:rgba(20,18,43,.9); --glass-border:rgba(160,150,255,.22); --glass-shadow:0 20px 40px -20px rgba(10,5,40,.9);
+  --surface-inner:rgba(160,150,255,.06); --input-bg:rgba(10,8,30,.6); --modal-bg:#1d1a3d; --text-primary:#eeebff; --text-secondary:#aba4e0; --text-muted:#7570a8;
+  --btc:#a5b4fc; --btc-soft:rgba(165,180,252,.14); --btc-border:rgba(165,180,252,.45); --emerald:#6ee7b7; --crimson:#fb7185; --cyan:#7dd3fc;
+  --clay-grad:linear-gradient(135deg,#c4b5fd,#818cf8 50%,#7dd3fc); --clay-ink:#1a1640; --pill-on-bg:rgba(165,180,252,.16); --pill-on-ring:rgba(165,180,252,.45); --pill-on-ink:#c7d2fe;
+  --menu-surface:rgba(29,26,61,.92); --menu-border:rgba(160,150,255,.25); --chart-grid:rgba(165,180,252,.1); --chart-tick:#aba4e0;}
+html[data-skin="eter"][data-theme="light"] {--bg-base:#f3f1ff; --glass-bg:rgba(255,255,255,.85); --glass-bg-strong:rgba(243,241,255,.92); --glass-border:rgba(120,110,230,.2); --glass-shadow:0 16px 32px -18px rgba(90,80,200,.35);
+  --surface-inner:rgba(120,110,230,.06); --input-bg:#fff; --modal-bg:#fff; --text-primary:#211c4d; --text-secondary:#5d5793; --text-muted:#9590c0; --btc:#4f46e5; --btc-soft:rgba(79,70,229,.1); --btc-border:rgba(79,70,229,.35);
+  --emerald:#059669; --crimson:#e11d48; --pill-on-bg:rgba(79,70,229,.1); --pill-on-ink:#4338ca; --menu-surface:rgba(255,255,255,.95); --menu-border:rgba(120,110,230,.25); --chart-grid:rgba(33,28,77,.08); --chart-tick:#5d5793;}
+html[data-skin="eter"] body::before {background-image: radial-gradient(50% 40% at 20% 0%, rgba(196,181,253,.25), transparent 70%), radial-gradient(45% 40% at 90% 30%, rgba(125,211,252,.18), transparent 70%), radial-gradient(50% 40% at 50% 100%, rgba(244,114,182,.12), transparent 70%);}
+html[data-skin="eter"] .glass-card, html[data-skin="eter"] .wallet-header-card {background-image:none; border-radius:28px;}
+html[data-skin="eter"] .glass-card.featured {box-shadow:0 0 0 1px var(--btc-border), 0 24px 50px -24px rgba(129,140,248,.6);}
+html[data-skin="eter"] .btn-btc, html[data-skin="eter"] .btn-sumar-stack, html[data-skin="eter"] .btn-refresh-pill {box-shadow:0 10px 24px -10px rgba(129,140,248,.7); border-radius:999px;}
+html[data-skin="eter"] .btn-glass, html[data-skin="eter"] .input, html[data-skin="eter"] .select {border-radius:999px;}
+html[data-skin="eter"] .bottom-nav, html[data-skin="eter"][data-theme="light"] .bottom-nav {background:var(--menu-surface); border:1px solid var(--menu-border);}
+html[data-skin="eter"] .b-nav-btn.active .svg-base, html[data-skin="eter"] .b-nav-btn.active .svg-fill-base {stroke:var(--pill-on-ink); fill:var(--btc-soft);}
+html[data-skin="eter"] .prog-fill {background:var(--clay-grad);}
+html[data-skin="eter"] .btc-emblem {background:var(--clay-grad); color:#1a1640;}
+</style>
+<style id="skin-sol">
+html[data-skin="sol"] {--bg-base:#000000; --glass-bg:#0d0d12; --glass-bg-strong:rgba(0,0,0,.92); --glass-border:rgba(153,69,255,.25); --glass-shadow:0 20px 40px -24px rgba(153,69,255,.45);
+  --surface-inner:#121219; --input-bg:#08080c; --modal-bg:#0d0d12; --text-primary:#f5f5ff; --text-secondary:#a7a7c2; --text-muted:#6c6c88;
+  --btc:#14f195; --btc-soft:rgba(20,241,149,.12); --btc-border:rgba(20,241,149,.45); --emerald:#14f195; --crimson:#ff4d7a; --purple:#9945ff; --cyan:#19d3f5;
+  --clay-grad:linear-gradient(90deg,#9945ff,#14f195); --clay-ink:#000; --pill-on-bg:rgba(153,69,255,.18); --pill-on-ring:rgba(153,69,255,.55); --pill-on-ink:#c79bff;
+  --menu-surface:#0d0d12; --menu-border:rgba(153,69,255,.35); --chart-grid:rgba(167,167,194,.1); --chart-tick:#a7a7c2;}
+html[data-skin="sol"][data-theme="light"] {--bg-base:#f6f4ff; --glass-bg:#fff; --glass-bg-strong:rgba(246,244,255,.95); --glass-border:rgba(153,69,255,.22); --glass-shadow:0 14px 28px -18px rgba(153,69,255,.4);
+  --surface-inner:#f4f0ff; --input-bg:#fff; --modal-bg:#fff; --text-primary:#14111f; --text-secondary:#565170; --text-muted:#8f8aa8; --btc:#0b9d62; --btc-soft:rgba(11,157,98,.1); --btc-border:rgba(11,157,98,.35);
+  --emerald:#0b9d62; --pill-on-bg:rgba(153,69,255,.12); --pill-on-ink:#7a2ff0; --menu-surface:#fff; --chart-grid:rgba(20,17,31,.08); --chart-tick:#565170;}
+html[data-skin="sol"] body::before {background-image: radial-gradient(60% 35% at 0% 0%, rgba(153,69,255,.25), transparent 70%), radial-gradient(60% 35% at 100% 100%, rgba(20,241,149,.15), transparent 70%);}
+html[data-skin="sol"] .glass-card, html[data-skin="sol"] .wallet-header-card {background-image:none; border-radius:20px; position:relative;}
+html[data-skin="sol"] .glass-card.featured {border:1px solid transparent; background:linear-gradient(var(--glass-bg),var(--glass-bg)) padding-box, linear-gradient(135deg,#9945ff,#14f195) border-box;}
+html[data-skin="sol"] .btn-btc, html[data-skin="sol"] .btn-sumar-stack, html[data-skin="sol"] .btn-refresh-pill {box-shadow:0 10px 24px -10px rgba(20,241,149,.55);}
+html[data-skin="sol"] .bottom-nav, html[data-skin="sol"][data-theme="light"] .bottom-nav {background:var(--menu-surface); border:1px solid var(--menu-border);}
+html[data-skin="sol"] .b-nav-btn.active .svg-base, html[data-skin="sol"] .b-nav-btn.active .svg-fill-base {stroke:var(--pill-on-ink); fill:rgba(153,69,255,.2);}
+html[data-skin="sol"] .prog-fill {background:linear-gradient(90deg,#9945ff,#14f195);}
+html[data-skin="sol"] .kpi-label {letter-spacing:.04em;}
+</style>
+<style id="skin-mint">
+html[data-skin="mint"] {--bg-base:#04110f; --glass-bg:#0a1d1a; --glass-bg-strong:rgba(4,17,15,.94); --glass-border:rgba(151,252,228,.16); --glass-shadow:0 18px 36px -20px rgba(0,0,0,.9);
+  --surface-inner:#0d2420; --input-bg:#061714; --modal-bg:#0a1d1a; --text-primary:#e6fffa; --text-secondary:#8fc2b6; --text-muted:#5b8a7f;
+  --btc:#97fce4; --btc-soft:rgba(151,252,228,.12); --btc-border:rgba(151,252,228,.45); --emerald:#50e3c2; --crimson:#ff6b6b; --cyan:#7ee8fa;
+  --clay-grad:linear-gradient(135deg,#97fce4,#50e3c2); --clay-ink:#03231d; --pill-on-bg:rgba(151,252,228,.14); --pill-on-ring:rgba(151,252,228,.4); --pill-on-ink:#97fce4;
+  --menu-surface:#0a1d1a; --menu-border:rgba(151,252,228,.2); --chart-grid:rgba(151,252,228,.08); --chart-tick:#8fc2b6;}
+html[data-skin="mint"][data-theme="light"] {--bg-base:#eefbf8; --glass-bg:#fff; --glass-bg-strong:rgba(238,251,248,.95); --glass-border:rgba(15,120,100,.18); --glass-shadow:0 14px 28px -18px rgba(15,120,100,.35);
+  --surface-inner:#e7f8f4; --input-bg:#fff; --modal-bg:#fff; --text-primary:#062520; --text-secondary:#3f6d63; --text-muted:#7ea79e; --btc:#0e8f75; --btc-soft:rgba(14,143,117,.1); --btc-border:rgba(14,143,117,.35);
+  --emerald:#0e8f75; --clay-ink:#03231d; --pill-on-bg:rgba(14,143,117,.12); --pill-on-ink:#0b6e5a; --menu-surface:#fff; --menu-border:rgba(15,120,100,.2); --chart-grid:rgba(6,37,32,.08); --chart-tick:#3f6d63;}
+html[data-skin="mint"] body::before {background-image: radial-gradient(70% 40% at 50% -10%, rgba(151,252,228,.18), transparent 70%);}
+html[data-skin="mint"] .glass-card, html[data-skin="mint"] .wallet-header-card {background-image:none; border-radius:18px;}
+html[data-skin="mint"] .btn-btc, html[data-skin="mint"] .btn-sumar-stack, html[data-skin="mint"] .btn-refresh-pill {box-shadow:0 10px 24px -12px rgba(151,252,228,.6); border-radius:12px;}
+html[data-skin="mint"] .bottom-nav, html[data-skin="mint"][data-theme="light"] .bottom-nav {background:var(--menu-surface); border:1px solid var(--menu-border);}
+html[data-skin="mint"] .b-nav-btn.active .svg-base, html[data-skin="mint"] .b-nav-btn.active .svg-fill-base {stroke:var(--pill-on-ink); fill:var(--btc-soft);}
+html[data-skin="mint"] .prog-fill {background:var(--clay-grad);}
+html[data-skin="mint"] .btc-emblem {background:var(--btc-soft); color:var(--btc);}
+</style>
+<style id="skin-ledger">
+html[data-skin="ledger"] {--bg-base:#0e0f10; --glass-bg:#151618; --glass-bg-strong:rgba(14,15,16,.95); --glass-border:#2c2e31; --glass-shadow:none;
+  --surface-inner:#1a1b1e; --input-bg:#0e0f10; --modal-bg:#151618; --text-primary:#ececec; --text-secondary:#a0a3a8; --text-muted:#6c7075;
+  --btc:#e2e2e2; --btc-soft:rgba(226,226,226,.08); --btc-border:rgba(226,226,226,.4); --emerald:#7ad69a; --crimson:#f07070; --amber:#e8c26a;
+  --clay-grad:linear-gradient(#ececec,#ececec); --clay-ink:#0e0f10; --pill-on-bg:#ececec; --pill-on-ring:#ececec; --pill-on-ink:#0e0f10;
+  --menu-surface:#151618; --menu-border:#2c2e31; --menu-shadow:none; --chart-grid:rgba(236,236,236,.07); --chart-tick:#a0a3a8;}
+html[data-skin="ledger"][data-theme="light"] {--bg-base:#f2f2f0; --glass-bg:#fff; --glass-bg-strong:rgba(242,242,240,.95); --glass-border:#cfcfcb; --surface-inner:#f6f6f4; --input-bg:#fff; --modal-bg:#fff;
+  --text-primary:#151515; --text-secondary:#55575b; --text-muted:#8d8f93; --btc:#151515; --btc-soft:rgba(21,21,21,.06); --btc-border:rgba(21,21,21,.4);
+  --emerald:#1d7f45; --crimson:#c0392b; --amber:#8a6100; --clay-grad:linear-gradient(#151515,#151515); --clay-ink:#f2f2f0; --pill-on-bg:#151515; --pill-on-ring:#151515; --pill-on-ink:#f2f2f0; --menu-surface:#fff; --menu-border:#cfcfcb; --chart-grid:rgba(21,21,21,.07); --chart-tick:#55575b;}
+html[data-skin="ledger"] body::before {background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='48' viewBox='0 0 56 48'%3E%3Cpath d='M14 0l14 8v16l-14 8L0 24V8z M42 24l14 8v16l-14 8-14-8V32z' fill='none' stroke='%23888' stroke-opacity='.12'/%3E%3C/svg%3E");}
+html[data-skin="ledger"] .kpi-val, html[data-skin="ledger"] .kpi-sub, html[data-skin="ledger"] .xs.muted {font-variant-numeric: tabular-nums;}
+html[data-skin="ledger"] .kpi-label {font-family: 'SFMono-Regular', Menlo, Consolas, monospace; text-transform: uppercase; letter-spacing: .08em; font-size: .62rem;}
+html[data-skin="ledger"] .glass-card, html[data-skin="ledger"] .wallet-header-card {background-image:none; border:1px solid var(--glass-border); border-radius:8px; box-shadow:none;}
+html[data-skin="ledger"] .glass-card + .glass-card {position:relative;}
+html[data-skin="ledger"] .glass-card.featured {border:1px dashed var(--btc-border);}
+html[data-skin="ledger"] .glass-inner, html[data-skin="ledger"] .pool-kpi-card {border-radius:6px; border:1px dashed var(--glass-border);}
+html[data-skin="ledger"] .btn-btc, html[data-skin="ledger"] .btn-sumar-stack, html[data-skin="ledger"] .btn-refresh-pill, html[data-skin="ledger"] .btn-glass, html[data-skin="ledger"] .input, html[data-skin="ledger"] .select, html[data-skin="ledger"] .badge {border-radius:6px; box-shadow:none;}
+html[data-skin="ledger"] .bottom-nav, html[data-skin="ledger"][data-theme="light"] .bottom-nav {background:var(--menu-surface); border:1px solid var(--menu-border); border-radius:10px; box-shadow:none;}
+html[data-skin="ledger"] .b-nav-btn {border-radius:7px;}
+html[data-skin="ledger"] .b-nav-btn.active, html[data-skin="ledger"][data-theme="light"] .b-nav-btn.active {border:none;}
+html[data-skin="ledger"] .b-nav-btn.active .svg-base, html[data-skin="ledger"] .b-nav-btn.active .svg-fill-base, html[data-skin="ledger"][data-theme="light"] .b-nav-btn.active .svg-base, html[data-skin="ledger"][data-theme="light"] .b-nav-btn.active .svg-fill-base {stroke:var(--pill-on-ink); fill:transparent;}
+html[data-skin="ledger"] .fab {border-radius:10px;}
+html[data-skin="ledger"] .prog-fill {background:var(--btc);}
+html[data-skin="ledger"] .prog-fill::after {display:none;}
+html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); color:var(--bg-base);}
+</style>
+
 </head>
 <body>
   <script>
@@ -1621,38 +1778,44 @@
   <!-- STICKY HEADER -->
   <header class="glass-header">
     <div class="container">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-2">
-          <div class="btc-emblem">₿</div>
-          <div>
-            <div class="bold" style="font-size:0.96rem;">Investor OS <span class="c-btc">v5.0 · Android</span></div>
-            <div class="xs muted" id="lastUpdateText">Actualizado: --:--:--</div>
-          </div>
+      <div class="hdr-row">
+        <div class="btc-emblem">₿</div>
+        <div class="hdr-title">
+          <div class="bold hdr-name">Investor OS <span class="c-btc">v5.0</span></div>
+          <div class="xs muted" id="lastUpdateText">Actualizado: --:--:--</div>
         </div>
-        <div class="flex items-center gap-1 flex-wrap">
-          <!-- Theme Toggle -->
-          <button class="header-sq-btn" id="btnThemeToggle" title="Cambiar tema">
-            <svg id="themeSvg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="4"></circle>
-              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
-            </svg>
-          </button>
-          <!-- NEW: Discrete Mode Toggle (Eye / Eye-Off) -->
-          <button class="header-sq-btn" id="btnDiscreteToggle" title="Modo Discreto (ocultar saldos)">
-            <svg id="discreteSvg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <button class="btcw" id="btcWidget" type="button" title="Toca para cambiar de vista · mantén pulsado para elegir"></button>
+        <div class="hdr-tools">
+          <button class="header-sq-btn hdr-mini" id="btnDiscreteToggle" title="Modo Discreto (ocultar saldos)">
+            <svg id="discreteSvg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
               <circle cx="12" cy="12" r="3"></circle>
             </svg>
           </button>
-          <!-- Classic En vivo (15s) switch -->
-          <label class="live-pill-wrap">
-            <span class="ios-switch">
+          <button class="header-sq-btn hdr-mini" id="btnHdrMore" title="Más opciones" aria-expanded="false">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.3"></circle><circle cx="12" cy="12" r="1.3"></circle><circle cx="19" cy="12" r="1.3"></circle></svg>
+            <span class="hdr-live-dot"></span>
+          </button>
+          <div class="hdr-pop" id="hdrPop">
+            <button class="header-sq-btn hdr-mini" id="btnRefresh" title="Actualizar precios">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"></path><path d="M20 4v7h-7"></path></svg>
+            </button>
+            <label class="header-sq-btn hdr-mini hdr-live" title="En vivo (cada 15s)">
               <input type="checkbox" id="liveToggle" />
-              <span class="ios-slider"></span>
-            </span>
-            <span>En vivo (15s)</span>
-          </label>
-          <button class="btn-refresh-pill" id="btnRefresh">↻ Actualizar</button>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4.5 13.5H11L10 22l8.5-11.5H12z"></path></svg>
+              <span class="hdr-live-lbl">15s</span>
+            </label>
+            <button class="header-sq-btn hdr-mini" id="btnThemeToggle" title="Claro / oscuro">
+              <svg id="themeSvg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="4"></circle>
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+              </svg>
+            </button>
+            <button class="header-sq-btn hdr-mini" id="btnSkin" title="Estilo (temas blockchain)">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8.5 5v10L12 22l-8.5-5V7z"></path><path d="M12 22V12M20.5 7L12 12 3.5 7"></path></svg>
+            </button>
+            <button class="header-sq-btn hdr-mini" id="btnWidgetPick" title="Elegir widget bitcoiner"><b style="font-size:.85rem">₿</b></button>
+          </div>
         </div>
       </div>
     </div>
@@ -2924,9 +3087,9 @@
     function updateTimestamp(ok = true) {
       const el = document.getElementById('lastUpdateText');
       if (!el) return;
-      if (ok === null) el.textContent = 'Precios guardados · actualizando…';
-      else if (ok) el.textContent = 'Actualizado: ' + new Date().toLocaleTimeString('es-ES');
-      else el.textContent = '🟡 Sin conexión · precios guardados';
+      if (ok === null) el.textContent = 'Actualizando…';
+      else if (ok) el.innerHTML = '<span class="lu-word">Actualizado: </span>↻ ' + new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+      else el.textContent = '🟡 Sin conexión';
     }
 
     let lastFetchOkAt = 0;
@@ -5503,11 +5666,185 @@
       applyTheme((document.documentElement.getAttribute('data-theme') || 'dark') === 'dark' ? 'light' : 'dark');
     });
     document.getElementById('btnDiscreteToggle').addEventListener('click', toggleDiscreteMode);
-    document.getElementById('btnRefresh').addEventListener('click', () => fetchCoinGeckoMarkets(null, true));
+    document.getElementById('btnRefresh').addEventListener('click', () => {
+      const b = document.getElementById('btnRefresh'); b.classList.add('spin');
+      Promise.resolve(fetchCoinGeckoMarkets(null, true)).catch(() => {}).finally(() => b.classList.remove('spin'));
+      btcwFetch(true);
+    });
     document.getElementById('liveToggle').addEventListener('change', e => {
+      document.documentElement.classList.toggle('is-live', e.target.checked);
       if (e.target.checked) { liveTimer = setInterval(() => fetchCoinGeckoMarkets(null, false), 15000); toast('En vivo (15s) silencioso activo', '⚡'); }
       else { clearInterval(liveTimer); liveTimer = null; toast('En vivo pausado', '⏸️'); }
     });
+
+    // ---- Menú plegado de la cabecera ----
+    (function () {
+      const more = document.getElementById('btnHdrMore'), pop = document.getElementById('hdrPop');
+      const setOpen = o => { pop.classList.toggle('open', o); more.setAttribute('aria-expanded', String(o)); };
+      more.addEventListener('click', e => { e.stopPropagation(); setOpen(!pop.classList.contains('open')); });
+      document.addEventListener('click', e => { if (!pop.contains(e.target) && e.target !== more) setOpen(false); });
+      document.getElementById('btnSkin').addEventListener('click', () => { setOpen(false); openSkinPicker(); });
+      document.getElementById('btnWidgetPick').addEventListener('click', () => { setOpen(false); openBtcwPicker(); });
+    })();
+
+    // ---- Estilos (temas blockchain) ----
+    const SKIN_KEY = 'investor_os_skin';
+    const SKINS = [
+      { k: 'actual', n: 'Bitcoiner (actual)', d: 'Amarillo bitcoin, el de siempre', c: ['#08090c', '#E8E32B'] },
+      { k: 'mempool', n: 'Mempool', d: 'Bloques 3D tipo explorador', c: ['#11132a', '#9B7BFF'] },
+      { k: 'eter', n: 'Éter', d: 'Lavanda y prisma', c: ['#14122b', '#818CF8'] },
+      { k: 'sol', n: 'Gradiente SOL', d: 'Negro con degradado violeta-verde', c: ['#000000', '#14F195'] },
+      { k: 'mint', n: 'Hyper Mint', d: 'Verde menta sobre oscuro', c: ['#0b1513', '#97FCE4'] },
+      { k: 'ledger', n: 'Libro mayor', d: 'Hexágonos y hashes, blanco y negro', c: ['#0c0c0c', '#f2f2f2'] }
+    ];
+    function applySkin(k) {
+      if (!SKINS.some(x => x.k === k)) k = 'actual';
+      if (k === 'actual') document.documentElement.removeAttribute('data-skin'); else document.documentElement.setAttribute('data-skin', k);
+      try { localStorage.setItem(SKIN_KEY, k); } catch (e) {}
+    }
+    function currentSkin() { return document.documentElement.getAttribute('data-skin') || 'actual'; }
+    function openSkinPicker() {
+      const cur = currentSkin();
+      openModal({ badge: 'Estilo', title: 'Temas blockchain',
+        body: `<div class="xs muted mb-2">El botón ☀️/🌙 sigue cambiando entre claro y oscuro dentro de cada tema.</div><div class="pick-list">${SKINS.map(x =>
+          `<button class="${x.k === cur ? 'on' : ''}" onclick="pickSkin('${x.k}')"><span class="pk-sw" style="background:linear-gradient(135deg,${x.c[0]} 50%,${x.c[1]} 50%)"></span><span><b>${x.n}</b><small>${x.d}</small></span></button>`).join('')}</div>` });
+    }
+    window.pickSkin = k => { applySkin(k); closeModal(); renderAll(); toast('Estilo: ' + SKINS.find(x => x.k === currentSkin()).n, '🎨'); };
+
+    // ---- Widget bitcoiner de la cabecera ----
+    const BTCW_KEY = 'investor_os_btcw', BTCW_CACHE = 'investor_os_btcw_cache';
+    const BTCW_MODES = [
+      { k: 'auto', ico: '🔄', n: 'Rotativo', d: 'Va pasando por todos cada 8 segundos' },
+      { k: 'block', ico: '⛏️', n: 'Siguiente bloque', d: 'Último bloque, cuánto hace y barra hacia el siguiente' },
+      { k: 'clock', ico: '🕰️', n: 'Block Clock', d: 'La hora de Bitcoin: la altura del bloque en dígitos' },
+      { k: 'halving', ico: '✂️', n: 'Cuenta atrás al halving', d: 'Bloques que faltan y fecha estimada' },
+      { k: 'sats', ico: '🟠', n: 'Moscow Time', d: '1 $ = X sats (sats por dólar)' },
+      { k: 'stack', ico: '🧱', n: 'Tu stack en sats', d: 'Tus BTC contados en satoshis' },
+      { k: 'fees', ico: '⚡', n: 'Comisiones mempool', d: 'sat/vB: baja · media · alta' },
+      { k: 'diff', ico: '🎯', n: 'Ajuste de dificultad', d: 'Cambio estimado y bloques que faltan' }
+    ];
+    const BTCW_ROT = BTCW_MODES.slice(1).map(m => m.k);
+    const btcw = { h: 0, lastTs: 0, fees: null, diff: null, fetchedAt: 0, mode: 'auto', rotIdx: 0, rotAt: 0, shown: '' };
+    try { Object.assign(btcw, JSON.parse(localStorage.getItem(BTCW_CACHE) || '{}')); } catch (e) {}
+    try { btcw.mode = localStorage.getItem(BTCW_KEY) || 'auto'; } catch (e) {}
+    if (!BTCW_MODES.some(m => m.k === btcw.mode)) btcw.mode = 'auto';
+    const nfES = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    const btcwEst = () => 840000 + Math.floor((Date.now() / 1000 - 1713571767) / 600);   // bloque 840.000 = 20/04/2024
+    const btcwFresh = () => btcw.h && Date.now() - btcw.fetchedAt < 30 * 60000;
+    function btcwHeight() { return btcwFresh() ? btcw.h : Math.max(btcw.h || 0, btcwEst()); }
+    async function btcwFetch(force) {
+      if (document.hidden && !force) return;
+      const base = 'https://mempool.space/api';
+      const get = async p => { const r = await fetch(base + p, { cache: 'no-store' }); if (!r.ok) throw new Error(r.status); return r.json(); };
+      let ok = false;
+      try { const b = await get('/v1/blocks'); if (b && b[0]) { btcw.h = b[0].height; btcw.lastTs = b[0].timestamp; ok = true; } } catch (e) {}
+      try { btcw.fees = await get('/v1/fees/recommended'); } catch (e) {}
+      try { btcw.diff = await get('/v1/difficulty-adjustment'); } catch (e) {}
+      if (ok) {
+        btcw.fetchedAt = Date.now();
+        try { localStorage.setItem(BTCW_CACHE, JSON.stringify({ h: btcw.h, lastTs: btcw.lastTs, fees: btcw.fees, diff: btcw.diff, fetchedAt: btcw.fetchedAt })); } catch (e) {}
+      }
+      renderBtcWidget();
+    }
+    function btcwAgo(sec) {
+      sec = Math.max(0, Math.floor(sec));
+      if (sec < 3600) return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
+      return Math.floor(sec / 3600) + ' h ' + Math.floor((sec % 3600) / 60) + ' min';
+    }
+    function btcwDays(sec) {
+      const d = sec / 86400;
+      return d < 1 ? Math.round(sec / 3600) + ' h' : d < 60 ? Math.round(d) + ' d' : Math.round(d / 30.4) + ' meses';
+    }
+    function btcwView(k) {
+      const live = btcwFresh(), h = btcwHeight(), approx = live ? '' : '≈';
+      const avg = (btcw.diff && btcw.diff.timeAvg ? btcw.diff.timeAvg / 1000 : 600);
+      if (k === 'block') {
+        const el = live && btcw.lastTs ? Date.now() / 1000 - btcw.lastTs : null;
+        return { ico: '⛏️', top: `${approx}${nfES(h)}`,
+          sub: el == null ? 'bloque · estimado' : (el < 600 ? `hace ${btcwAgo(el)} · ~${Math.max(1, Math.round((600 - el) / 60))} min` : `hace ${btcwAgo(el)} · ¡ya toca!`),
+          bar: el == null ? 0 : Math.min(100, el / 6) };
+      }
+      if (k === 'clock') {
+        return { ico: '', html: `<div class="btcw-main" style="align-items:center"><div class="btcw-clock">${String(h).split('').map(d => `<span class="btcw-digit">${d}</span>`).join('')}</div><div class="btcw-sub" style="letter-spacing:.2em">${approx}BLOCK</div></div>` };
+      }
+      if (k === 'halving') {
+        const next = Math.ceil((h + 1) / 210000) * 210000, left = next - h;
+        const eta = new Date(Date.now() + left * avg * 1000);
+        return { ico: '✂️', top: `−${approx}${nfES(left)}`,
+          sub: `halving · ${eta.toLocaleDateString('es-ES', { month: 'short', year: 'numeric' })}`,
+          bar: (1 - left / 210000) * 100 };
+      }
+      if (k === 'sats') {
+        const px = getTokenPrice('bitcoin');
+        if (!px) return { ico: '🟠', top: 'Moscow Time', sub: 'esperando precio de BTC' };
+        const sats = 1e8 / px, st = String(Math.round(sats)).padStart(4, '0');
+        return { ico: '🟠', top: `${nfES(sats)} sats/$`, sub: `Moscow Time ${st.slice(0, -2)}:${st.slice(-2)}` };
+      }
+      if (k === 'stack') {
+        const b = getTotalBtc(), sats = b * 1e8;
+        return { ico: '🧱', top: discreteMode ? '•••• sats' : `${nfES(sats)} sats`,
+          sub: discreteMode ? 'tu stack (oculto)' : 'tu stack' };
+      }
+      if (k === 'fees') {
+        const f = btcw.fees;
+        if (!f) return { ico: '⚡', top: 'Fees', sub: 'sin conexión' };
+        return { ico: '⚡', html: `<div class="btcw-main"><div class="btcw-fees"><span class="btcw-fee l">${f.hourFee}</span><span class="btcw-fee m">${f.halfHourFee}</span><span class="btcw-fee h">${f.fastestFee}</span></div><div class="btcw-sub">sat/vB</div></div>` };
+      }
+      if (k === 'diff') {
+        const d = btcw.diff;
+        if (d && live) {
+          const ch = d.difficultyChange, sg = ch >= 0 ? '+' : '';
+          return { ico: '🎯', top: `${sg}${ch.toFixed(2).replace('.', ',')} %`,
+            sub: `dificultad · ${btcwDays(d.remainingTime / 1000)}`, bar: d.progressPercent };
+        }
+        const left = 2016 - (h % 2016);
+        return { ico: '🎯', top: `${approx}${nfES(left)} bl.`, sub: `dificultad · ${btcwDays(left * 600)}`, bar: (1 - left / 2016) * 100 };
+      }
+      return { ico: '₿', top: 'Bitcoin', sub: '' };
+    }
+    function renderBtcWidget() {
+      const el = document.getElementById('btcWidget'); if (!el) return;
+      let k = btcw.mode;
+      if (k === 'auto') {
+        if (Date.now() - btcw.rotAt > 8000) { btcw.rotIdx = (btcw.rotIdx + (btcw.rotAt ? 1 : 0)) % BTCW_ROT.length; btcw.rotAt = Date.now(); }
+        k = BTCW_ROT[btcw.rotIdx];
+      }
+      const v = btcwView(k);
+      const fade = btcw.shown !== k ? ' btcw-fade' : '';
+      btcw.shown = k;
+      const dots = btcw.mode === 'auto' ? `<span class="btcw-dots">${BTCW_ROT.map((x, i) => `<i class="${i === btcw.rotIdx ? 'on' : ''}"></i>`).join('')}</span>` : '';
+      el.dataset.mode = k;
+      el.innerHTML = `<div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1" class="${fade.trim()}">${v.ico ? `<span class="btcw-ico">${v.ico}</span>` : ''}${v.html || `<div class="btcw-main"><div class="btcw-top">${v.top}</div><div class="btcw-sub">${v.sub || ''}</div></div>`}</div>${dots}${v.bar != null ? `<span class="btcw-bar" style="width:${Math.max(0, Math.min(100, v.bar)).toFixed(1)}%"></span>` : ''}`;
+    }
+    function setBtcwMode(k, silent) {
+      btcw.mode = k; btcw.rotAt = 0; btcw.rotIdx = 0;
+      try { localStorage.setItem(BTCW_KEY, k); } catch (e) {}
+      renderBtcWidget();
+      if (!silent) { const m = BTCW_MODES.find(x => x.k === k); toast(m.ico + ' ' + m.n, '₿'); }
+    }
+    function openBtcwPicker() {
+      openModal({ badge: 'Widget bitcoiner', title: '¿Qué quieres ver arriba?',
+        body: `<div class="xs muted mb-2">Datos en vivo de mempool.space (sin cuentas ni direcciones). Sin conexión se estima. Toca el widget para pasar al siguiente.</div><div class="pick-list">${BTCW_MODES.map(m =>
+          `<button class="${m.k === btcw.mode ? 'on' : ''}" onclick="setBtcwMode('${m.k}');closeModal()"><span class="pk-ico">${m.ico}</span><span><b>${m.n}</b><small>${m.d}</small></span></button>`).join('')}</div>` });
+    }
+    window.setBtcwMode = setBtcwMode;
+    (function () {
+      const el = document.getElementById('btcWidget');
+      let pressT = null, longFired = false;
+      el.addEventListener('pointerdown', () => { longFired = false; pressT = setTimeout(() => { longFired = true; haptic(20); openBtcwPicker(); }, 550); });
+      ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => el.addEventListener(ev, () => clearTimeout(pressT)));
+      el.addEventListener('contextmenu', e => e.preventDefault());
+      el.addEventListener('click', () => {
+        if (longFired) return;
+        const i = BTCW_MODES.findIndex(m => m.k === btcw.mode);
+        setBtcwMode(BTCW_MODES[(i + 1) % BTCW_MODES.length].k);
+      });
+      renderBtcWidget();
+      setInterval(() => { if (!document.hidden) renderBtcWidget(); }, 1000);
+      setTimeout(() => btcwFetch(), 1200);
+      setInterval(() => btcwFetch(), 60000);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - btcw.fetchedAt > 60000) btcwFetch(); });
+    })();
 
     function renderAll() {
       updateBackupReminderUI();
@@ -6023,11 +6360,11 @@
       const list = Object.values(hold).map(x => {
         const px = priceOf(x.t);
         const plan = planSummary(x.t, x.qty);
-        const target = plan.pct ? plan.avg : (state.tokenTargets[x.t] || (x.sellQ ? x.sellW / x.sellQ : 0));
+        const target = tokenTarget(x.t, plan, x);
         const avg = x.costQty ? x.cost / x.costQty : 0;
         const prevQ = ref && ref.q ? Number(ref.q[x.t]) || 0 : null;
         const dq = prevQ === null ? null : x.qty - prevQ;
-        const tgtVal = plan.pct ? plan.proceeds + x.qty * (100 - plan.pct) / 100 * px : (target ? x.qty * target : 0);
+        const tgtVal = isHodl(x.t) ? x.qty * px : plan.pct ? plan.proceeds + x.qty * (100 - plan.pct) / 100 * px : (target ? x.qty * target : 0);
         return { ...x, px, val: x.qty * px, target, avg, dq, dqPct: prevQ ? dq / prevQ * 100 : null, tgtVal, plan };
       }).sort((a, b) => b.val - a.val);
       const totVal = list.reduce((a, x) => a + x.val, 0);
@@ -6063,7 +6400,7 @@
           <div><div class="v">${dUSD(x.val)}</div><div class="sub">precio ${fmtUSD(x.px)}</div>
             <div class="sub">${x.avg ? 'coste medio ' + (discreteMode ? '••••' : fmtUSD(x.avg)) : 'spot ' + dTok(x.spot) + ' · DeFi ' + dTok(x.defi)}</div></div>
           <button class="ac-tgt" onclick="openSellPlanModal('${escapeHtml(x.t)}')" aria-label="Plan de venta de ${escapeHtml(x.t)}">
-            ${x.plan.tr.length ? planCell(x) : x.target ? `<div class="flex justify-between xs"><span class="muted">Objetivo ${fmtUSD(x.target)}</span><b class="c-btc">x${mult.toFixed(2)}</b></div>
+            ${isHodl(x.t) ? `<div class="flex justify-between xs"><span class="c-btc bold">🔒 HODL</span><span class="muted">no se vende</span></div><div class="xs muted mt-1">Toca para cambiarlo</div>` : x.plan.tr.length ? planCell(x) : x.target ? `<div class="flex justify-between xs"><span class="muted">Objetivo ${fmtUSD(x.target)}</span><b class="c-btc">x${mult.toFixed(2)}</b></div>
               <div class="bar"><i style="width:${prog}%"></i></div>
               <div class="flex justify-between xs"><span class="muted">${prog.toFixed(0)}% del camino</span><b>${dUSD(x.tgtVal)}</b></div>`
               : '<div class="xs muted">🎯 Crear plan de venta por tramos</div>'}
@@ -6080,6 +6417,13 @@
     // 15. PLAN DE VENTA ESCALONADO · ALERTAS DE PRECIO · REGISTRAR COMPRA · RESCATE
     // =========================================================================
     const getPlan = t => state.sellPlans[t] || { tranches: [], buyBelow: 0 };
+    const isHodl = t => !!(state.sellPlans[t] && state.sellPlans[t].hodl);
+    // Objetivo de venta de un token: HODL = ninguno; si hay tramos, su media; si no, el objetivo antiguo.
+    function tokenTarget(t, plan, h) {
+      if (isHodl(t)) return 0;
+      if (plan && plan.pct) return plan.avg;
+      return state.tokenTargets[t] || (h && h.sellQ ? h.sellW / h.sellQ : 0);
+    }
     function planSummary(t, qty) {
       const pl = getPlan(t);
       const tr = (pl.tranches || []).filter(x => x.pct > 0 && x.price > 0).sort((a, b) => a.price - b.price);
@@ -6113,9 +6457,9 @@
       const h = currentHoldings()[t] || { qty: 0, cost: 0, costQty: 0 };
       const pl = getPlan(t);
       const px = priceOf(t);
-      planDraft = { t, qty: h.qty, px, avg: h.costQty ? h.cost / h.costQty : 0,
+      planDraft = { t, qty: h.qty, px, avg: h.costQty ? h.cost / h.costQty : 0, hodl: !!pl.hodl,
         tranches: (pl.tranches || []).map(x => ({ ...x })), buyBelow: pl.buyBelow || '' };
-      if (!planDraft.tranches.length) {
+      if (!planDraft.tranches.length && !planDraft.hodl) {
         const legacy = state.tokenTargets[t] || (h.sellQ ? h.sellW / h.sellQ : 0);
         if (legacy) planDraft.tranches = [{ id: 'tr-' + Date.now(), pct: 100, price: +(+legacy).toFixed(6), done: false }];
       }
@@ -6123,12 +6467,18 @@
         badge: 'Plan de venta escalonado',
         title: `🎯 ${escapeHtml(t)} · vender por tramos`,
         body: `<div class="xs muted mb-2">Tienes <b>${dTok(h.qty)} ${escapeHtml(t)}</b> · precio actual <b>${fmtUSD(px)}</b>${planDraft.avg ? ' · coste medio <b>' + (discreteMode ? '••••' : fmtUSD(planDraft.avg)) + '</b>' : ''}</div>
+          <label class="glass-inner flex items-center gap-2 mb-2 clickable" style="padding:0.7rem 0.8rem;">
+            <input type="checkbox" id="spHodl" ${planDraft.hodl ? 'checked' : ''} onchange="planSetHodl(this.checked)" style="accent-color:var(--btc);width:18px;height:18px;" />
+            <span><b class="small">🔒 No vender nunca (HODL)</b><span class="xs muted" style="display:block;">Sin objetivo de venta: no cuenta en las previsiones ni en los avisos de venta.</span></span>
+          </label>
+          <div id="spPlanBox" style="${planDraft.hodl ? 'display:none;' : ''}">
           <div id="spRows"></div>
           <div class="flex flex-wrap gap-1 mt-2">
             <button type="button" class="btn btn-glass btn-sm" onclick="planAddRow()">+ Añadir tramo</button>
             <button type="button" class="btn btn-glass btn-sm" onclick="planTemplate()">Plantilla 25 / 25 / 50 (×2 · ×3 · ×4)</button>
           </div>
           <div class="glass-inner mt-2" id="spSummary"></div>
+          </div>
           <div class="mt-3"><label class="field-label" for="spBuyBelow">🛒 Avisarme para comprar si baja de (USD)</label>
             <input id="spBuyBelow" class="input" type="number" min="0" step="any" inputmode="decimal" placeholder="opcional" value="${planDraft.buyBelow}" oninput="planDraft.buyBelow=this.value" /></div>
           <button type="button" class="btn btn-btc w-full mt-3" onclick="saveSellPlan()">Guardar plan</button>`,
@@ -6184,6 +6534,10 @@
       renderPlanRows();
     }
     function planDel(i) { planDraft.tranches.splice(i, 1); renderPlanRows(); }
+    function planSetHodl(on) {
+      planDraft.hodl = !!on;
+      const box = document.getElementById('spPlanBox'); if (box) box.style.display = on ? 'none' : '';
+    }
     function planTemplate() {
       const px = planDraft.px || 1, r = v => +(px * v).toPrecision(4), id = Date.now();
       planDraft.tranches = [{ id: 'tr-' + id, pct: 25, price: r(2), done: false }, { id: 'tr-' + (id + 1), pct: 25, price: r(3), done: false }, { id: 'tr-' + (id + 2), pct: 50, price: r(4), done: false }];
@@ -6195,12 +6549,15 @@
       const pct = tr.reduce((a, x) => a + x.pct, 0);
       if (pct > 100.0001) { toast('Los tramos suman más del 100 %', '⚠️'); return; }
       const bb = parseFloat(d.buyBelow) || 0;
-      if (tr.length || bb) state.sellPlans[d.t] = { tranches: tr, buyBelow: bb };
+      if (d.hodl) state.sellPlans[d.t] = { hodl: true, tranches: [], buyBelow: bb };
+      else if (tr.length || bb) state.sellPlans[d.t] = { tranches: tr, buyBelow: bb };
       else delete state.sellPlans[d.t];
       delete state.tokenTargets[d.t];
+      // El plan manda: se borran los «P. Venta Obj.» antiguos de cada posición para que no reaparezcan.
+      if (d.hodl || !tr.length) state.spot.forEach(sp => { if (canonTicker(sp.cgId || sp.ticker) === d.t) sp.sell = 0; });
       saveState(true); closeModal(); planDraft = null;
       renderAll(); evaluateRiskAlerts();
-      toast(`Plan de ${d.t} guardado`, '🎯');
+      toast(d.hodl ? `${d.t}: HODL, sin objetivo de venta` : `Plan de ${d.t} guardado`, d.hodl ? '🔒' : '🎯');
     }
 
     // ---------- Alertas de precio (tramos y zona de compra) ----------
