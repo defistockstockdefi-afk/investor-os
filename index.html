@@ -4116,7 +4116,7 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
                       <td class="bold">${escapeHtml(getWalletById(d.walletId).code)}</td>
                       <td class="bold">${escapeHtml(d.proto)}</td>
                       <td>${discreteMode ? escapeHtml(d.cat) : escapeHtml(d.asset)}</td>
-                      <td class="c-btc">${escapeHtml(d.apy || d.status)}</td>
+                      <td class="c-btc">${(() => { const a = defiApy(d); return a ? `${a.apy.toFixed(2)}% <span class="xs ${a.live ? 'c-emerald' : 'muted'}">${a.live ? '● en vivo' : '· último dato'}</span>` : escapeHtml(d.apy || d.status); })()}</td>
                       <td class="text-right bold">${dUSD(defiLive(d).val)}</td>
                       <td class="text-center"><button class="icon-btn-s7" onclick="openEditDefiModal('${d.id}')" title="Editar">${ICONS_S7.pen}</button></td>
                     </tr>`).join('') || '<tr><td colspan="6" class="text-center muted">Sin posiciones DeFi en esta wallet.</td></tr>'}
@@ -4233,12 +4233,17 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
       saveState(true); if (fromModal) closeModal(); renderAll(); toast('Token eliminado', '🗑️');
     }
 
-    function openEditDefiModal(id) {
+    function defiApyOptions(d) {
+      const c = defiPoolCandidates(d, llamaListMem && llamaListMem.arr).sort((a, b) => (b.tvlUsd || 0) - (a.tvlUsd || 0)).slice(0, 25);
+      return c.map(p => `<option value="${p.pool}" ${d.apySrc === 'llama' && d.apyId === p.pool ? 'selected' : ''}>${escapeHtml(p.project)} · ${escapeHtml(p.symbol)}${p.poolMeta ? ' · ' + escapeHtml(p.poolMeta) : ''} · ${(Number(p.apy) || 0).toFixed(2)}%</option>`).join('');
+    }
+    async function openEditDefiModal(id) {
       const d = state.defi.find(x => x.id === id);
       if (!d) return;
+      if (!llamaListMem) await loadLlamaList(false).catch(() => null);
       openModal({
         badge: 'Editar DeFi / Lending', title: `✏️ ${d.proto} (${d.asset})`,
-        body: `<form onsubmit="saveEditDefi(event, '${d.id}')" class="grid grid-2"><div><label class="field-label">Valor Actual ($)</label><input id="edVal" type="number" step="any" class="input" value="${d.val}" required /></div><div><label class="field-label">Coste Base ($)</label><input id="edBase" type="number" step="any" class="input" value="${d.baseCost ?? d.val}" required /></div><div><label class="field-label">APY / Rendimiento</label><input id="edApy" class="input" value="${escapeHtml(d.apy || '')}" /></div><div><label class="field-label">Estado</label><input id="edStatus" class="input" value="${escapeHtml(d.status || '')}" /></div><div style="grid-column:span 2;"><button type="submit" class="btn btn-btc w-full">Guardar</button></div></form>`
+        body: `<form onsubmit="saveEditDefi(event, '${d.id}')" class="grid grid-2"><div><label class="field-label">Valor Actual ($)</label><input id="edVal" type="number" step="any" class="input" value="${d.val}" required /></div><div><label class="field-label">Coste Base ($)</label><input id="edBase" type="number" step="any" class="input" value="${d.baseCost ?? d.val}" required /></div><div><label class="field-label">APY / Rendimiento</label><input id="edApy" class="input" value="${escapeHtml(d.apy || '')}" /></div><div><label class="field-label">Estado</label><input id="edStatus" class="input" value="${escapeHtml(d.status || '')}" /></div><div style="grid-column:span 2;"><label class="field-label">APY en vivo (DefiLlama, sin dirección de wallet)</label><select id="edApySrc" class="select" onchange="document.getElementById('edApyIdWrap').style.display=this.value==='custom'?'':'none'"><option value="">No · usar el texto de arriba</option>${defiApyOptions(d)}<option value="custom" ${d.apySrc === 'llama' && d.apyId && !defiPoolCandidates(d, llamaListMem && llamaListMem.arr).some(p => p.pool === d.apyId) ? 'selected' : ''}>Otro ID de pool de DefiLlama…</option></select><div id="edApyIdWrap" style="margin-top:6px;${d.apySrc === 'llama' && d.apyId && !defiPoolCandidates(d, llamaListMem && llamaListMem.arr).some(p => p.pool === d.apyId) ? '' : 'display:none'}"><input id="edApyId" class="input" placeholder="ID de la pool (defillama.com/yields/pool/…)" value="${escapeHtml(d.apyId || '')}" /></div></div><div style="grid-column:span 2;"><button type="submit" class="btn btn-btc w-full">Guardar</button></div></form>`
       });
     }
     function saveEditDefi(e, id) {
@@ -4249,7 +4254,12 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
       d.baseCost = parseFloat(document.getElementById('edBase').value) || 0;
       d.apy = document.getElementById('edApy').value.trim();
       d.status = document.getElementById('edStatus').value.trim();
+      const src = document.getElementById('edApySrc').value;
+      const lid = src === 'custom' ? (document.getElementById('edApyId').value.trim().match(/[0-9a-f]{8}-[0-9a-f-]{27}/i) || [''])[0] : src;
+      if (lid !== d.apyId) delete d.apyLast;
+      d.apySrc = lid ? 'llama' : 'manual'; d.apyId = lid;
       saveState(true); closeModal(); renderAll(); toast('Posición DeFi actualizada');
+      if (lid) fetchLiveApy(true);
     }
 
     function openEditFreeMarginModal(wId) {
@@ -4426,12 +4436,41 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
       [...(v || []), ...(c || [])].forEach(x => { if (x && x.id && !seen.has(x.id)) { seen.add(x.id); arr.push({ id: x.id, name: x.name, chain: x.chain || x.network, status: x.status, type: x.type, apy: a && typeof a[x.id] === 'number' ? a[x.id] : null }); } });
       beefyListMem = arr; return arr;
     }
+    // APY en vivo para posiciones DeFi (no LP): IDs públicos de DefiLlama, sin dirección de wallet.
+    // Enlace automático: protocolo de la posición ↔ proyecto de DefiLlama, y token del activo ↔ símbolo de la pool (solo si hay una única coincidencia).
+    const slugP = x => String(x || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const assetToks = a => String(a || '').toUpperCase().split(/[^A-Z0-9]+/).filter(t => t.length > 1);
+    function defiPoolCandidates(d, arr) {
+      const sl = slugP(d.proto); if (!sl || !arr) return [];
+      const toks = assetToks(d.asset);
+      return arr.filter(x => x && x.pool && slugP(x.project).startsWith(sl) &&
+        toks.some(t => { const sy = String(x.symbol || '').toUpperCase(); return sy === t || sy === 'S' + t || sy.split('-').includes(t); }));
+    }
+    function autoLinkDefi(arr) {
+      let ch = false;
+      (state.defi || []).forEach(d => {
+        if (d.apySrc !== undefined || (Number(d.debt) || 0) > 0) return;
+        const c = defiPoolCandidates(d, arr);
+        if (c.length === 1) { d.apySrc = 'llama'; d.apyId = c[0].pool; ch = true; }
+      });
+      return ch;
+    }
+    function defiApy(d) {
+      if (d.apySrc !== 'llama' || !d.apyId) return null;
+      const v = apyLive.llama?.[d.apyId];
+      if (Number.isFinite(v)) return { apy: v, live: true };
+      return Number.isFinite(Number(d.apyLast)) ? { apy: Number(d.apyLast), live: false, at: d.apyAt } : null;
+    }
     let apyFetching = false;
     async function fetchLiveApy(force = false) {
       if (apyFetching) return;
+      if ((state.defi || []).some(d => d.apySrc === undefined && d.proto && !((Number(d.debt) || 0) > 0))) {
+        const L0 = await loadLlamaList(false);
+        if (L0 && autoLinkDefi(L0.arr)) { saveState(false); force = true; }
+      }
       const pools = state.defiStrategy.pools;
       const bIds = [...new Set(pools.filter(p => p.apySrc === 'beefy' && p.apyId).map(p => p.apyId))];
-      const lIds = [...new Set(pools.filter(p => p.apySrc === 'llama' && p.apyId).map(p => p.apyId))];
+      const lIds = [...new Set([...pools, ...(state.defi || [])].filter(p => p.apySrc === 'llama' && p.apyId).map(p => p.apyId))];
       const now = Date.now();
       const needB = bIds.length && (force || now - (apyLive.beefyAt || 0) > APY_TTL || bIds.some(id => !(apyLive.beefy && id in apyLive.beefy)));
       const needL = lIds.length && (force || now - (apyLive.llamaAt || 0) > APY_TTL || lIds.some(id => !(apyLive.llama && id in apyLive.llama)));
@@ -4463,6 +4502,10 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
       pools.forEach(p => {
         const v = p.apySrc === 'beefy' ? apyLive.beefy?.[p.apyId] : p.apySrc === 'llama' ? apyLive.llama?.[p.apyId] : undefined;
         if (Number.isFinite(v)) { p.nominalApr = Math.round(v * 100) / 100; p.apyAt = now; touched = true; }
+      });
+      (state.defi || []).forEach(d => {
+        const v = d.apySrc === 'llama' ? apyLive.llama?.[d.apyId] : undefined;
+        if (Number.isFinite(v)) { d.apyLast = Math.round(v * 100) / 100; d.apyAt = now; touched = true; }
       });
       if (touched) saveState(false);
       renderAll();
