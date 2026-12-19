@@ -1896,6 +1896,7 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
           <div class="flex flex-wrap items-center gap-1">
             <button class="btn btn-btc btn-sm" onclick="openBuyModal()">🛒 Registrar compra</button>
             <button class="btn btn-glass btn-sm" onclick="openSellModal()">💰 Registrar venta</button>
+            <button class="btn btn-glass btn-sm" onclick="openSubtractPicker()">➖ Restar</button>
             <div class="pill-switch" id="accPeriodTabs"></div>
           </div>
         </div>
@@ -2074,6 +2075,7 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
         <div class="grid grid-2 mt-2" style="gap:0.5rem;">
           <button class="btn btn-glass btn-sm w-full" onclick="openBuyModal()">🛒 Registrar compra</button>
           <button class="btn btn-glass btn-sm w-full" onclick="openSellModal()">💰 Registrar venta</button>
+          <button class="btn btn-glass btn-sm w-full" style="grid-column:span 2;" onclick="openSubtractPicker()">➖ Restar token (error, pago o envío)</button>
         </div>
       </div>
 
@@ -4070,7 +4072,7 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
                 <div class="xs muted">Live: <strong class="c-btc">${fmtUSD(live)}</strong> <span class="${ch24 >= 0 ? 'c-emerald' : 'c-crimson'}">(${fmtPct(ch24)} 24h)</span></div>
                 <div class="flex items-center gap-1">
                   <button class="icon-btn-s7" onclick="openCoinMetricsModal('${cg}', false, '${sp.id}')" title="Métricas CoinGecko">${ICONS_S7.candlesticks}</button>
-                  <button class="icon-btn-s7" onclick="openSubtractTokenModal('${sp.id}')" title="Restar (error, pago o envío)">${ICONS_S7.minus}</button>
+                  <button class="btn btn-glass btn-sm" onclick="openSubtractTokenModal('${sp.id}')" title="Restar (error, pago o envío)">➖ Restar</button>
                   <button class="icon-btn-s7" onclick="openEditSpotModal('${sp.id}')" title="Editar">${ICONS_S7.pen}</button>
                   <button class="icon-btn-s7 del-s7" onclick="deleteSpotToken('${sp.id}')" title="Eliminar">${ICONS_S7.trash}</button>
                 </div>
@@ -4276,6 +4278,15 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
         foot: ''
       });
       subCalc(sp.id);
+    }
+    function openSubtractPicker() {
+      const list = state.spot.filter(sp => Number(sp.qty) > 0 && (activeWalletFilter === 'ALL' || !activeWalletFilter || sp.walletId === activeWalletFilter || activeTab !== 'wallets'));
+      const last = (state.removals || [])[0];
+      openModal({
+        badge: 'Restar token · no es una venta', title: '➖ ¿De qué token y wallet?',
+        body: `<div class="pick-list">${list.map(sp => { const px = priceOf(canonTicker(sp.cgId || sp.ticker)) || sp.buy; return `<button onclick="openSubtractTokenModal('${sp.id}')"><span class="pk-ico">${tokIco(sp.ticker, 22)}</span><span style="flex:1"><b>${escapeHtml(sp.ticker)} · ${escapeHtml(getWalletById(sp.walletId).code)}</b><small>${dTok(sp.qty)} ${escapeHtml(sp.ticker)} · ${dUSD(sp.qty * px)}</small></span></button>`; }).join('') || '<div class="xs muted">No hay tokens en spot.</div>'}</div>
+        ${last ? `<div class="kpi-label mt-3">Último ajuste</div><div class="flex justify-between items-center small" style="padding:0.35rem 0;border-top:1px solid var(--glass-border);"><span>${escapeHtml(last.date)} · <b>−${dTok(last.qty)} ${escapeHtml(last.t)}</b> <span class="xs muted">${escapeHtml(last.walletId)}</span></span><button class="btn btn-glass btn-sm" onclick="undoSubtract('${last.id}')">Deshacer</button></div>` : ''}`
+      });
     }
     function subCalc(id) {
       const sp = state.spot.find(x => x.id === id), box = document.getElementById('sbPrev'); if (!sp || !box) return;
