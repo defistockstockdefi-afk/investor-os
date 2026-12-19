@@ -1323,6 +1323,11 @@
     .ac-tgt .bar { position: relative; height: 7px; border-radius: 5px; background: color-mix(in srgb, var(--btc) 16%, transparent); margin: 5px 0 3px; overflow: hidden; }
     .ac-tgt .bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; background: var(--btc); }
     .ac-up { color: var(--emerald); } .ac-down { color: var(--crimson); }
+    .tg-row { display:flex; justify-content:space-between; align-items:baseline; gap:4px; font-size:.72rem; min-width:0; white-space:nowrap; line-height:1.55; }
+    .tg-row > span:first-child { min-width:0; overflow:hidden; text-overflow:ellipsis; }
+    .tg-row .tg-v { flex-shrink:0; font-weight:800; font-size:.8rem; font-variant-numeric:tabular-nums; }
+    .tg-row.tg-tot { border-top:1px solid var(--glass-border); margin-top:4px; padding-top:4px; }
+    .tg-row.tg-tot .tg-v { font-size:1.05rem; }
     .ac-tot { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 0.8rem; }
     .ac-tot .glass-inner { padding: 0.65rem 0.75rem; }
     .ac-tot b { display: block; font-size: 1.05rem; font-variant-numeric: tabular-nums; margin-top: 2px; }
@@ -6511,6 +6516,14 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
       document.getElementById('accPeriodTabs').innerHTML = per.map(p => `<button class="pill-btn${p === accPeriod ? ' active' : ''}" onclick="setAccPeriod('${p}')">${p}</button>`).join('');
       const hold = currentHoldings();
       const ref = snapForPeriod(accPeriod);
+      // Desglose del cambio de cantidad: comprado / vendido / restado (registrado) y el resto = cosechado y pools
+      const flow = {};
+      const fl = t => (flow[t] = flow[t] || { buy: 0, sell: 0, rem: 0 });
+      if (ref) {
+        (state.buys || []).forEach(b => { if (b.date > ref.date) fl(canonTicker(b.t)).buy += Number(b.qty) || 0; });
+        (state.sales || []).forEach(v => { if (v.date > ref.date) fl(canonTicker(v.t)).sell += Number(v.qty) || 0; });
+        (state.removals || []).forEach(r => { if (r.date > ref.date) fl(canonTicker(r.t)).rem += Number(r.qty) || 0; });
+      }
       const list = Object.values(hold).map(x => {
         const px = priceOf(x.t);
         const plan = planSummary(x.t, x.qty);
@@ -6519,17 +6532,28 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
         const prevQ = ref && ref.q ? Number(ref.q[x.t]) || 0 : null;
         const dq = prevQ === null ? null : x.qty - prevQ;
         const tgtVal = isHodl(x.t) ? x.qty * px : plan.pct ? plan.proceeds + x.qty * (100 - plan.pct) / 100 * px : (target ? x.qty * target : 0);
-        return { ...x, px, val: x.qty * px, target, avg, dq, dqPct: prevQ ? dq / prevQ * 100 : null, tgtVal, plan };
+        const f = flow[x.t] || { buy: 0, sell: 0, rem: 0 };
+        const earn = dq === null ? null : dq - f.buy + f.sell + f.rem;   // cosechado, recompensas y cambios en pools/colateral
+        return { ...x, px, val: x.qty * px, target, avg, dq, dqPct: prevQ ? dq / prevQ * 100 : null, tgtVal, plan, f, earn };
       }).sort((a, b) => b.val - a.val);
       const totVal = list.reduce((a, x) => a + x.val, 0);
       const withT = list.filter(x => x.target);
       const totTgt = withT.reduce((a, x) => a + x.tgtVal, 0) + list.filter(x => !x.target).reduce((a, x) => a + x.val, 0);
       const gainedVal = list.reduce((a, x) => a + (x.dq ? x.dq * x.px : 0), 0);
+      const boughtVal = list.reduce((a, x) => a + (x.dq !== null ? x.f.buy * x.px : 0), 0);
+      const earnVal = list.reduce((a, x) => a + (x.earn ? x.earn * x.px : 0), 0);
+      const outVal = list.reduce((a, x) => a + (x.dq !== null ? (x.f.sell + x.f.rem) * x.px : 0), 0);
+      const sg = v => `<span class="tg-v ${v > 0.005 ? 'c-emerald' : v < -0.005 ? 'c-crimson' : 'muted'}">${dSignedUSD(v)}</span>`;
       document.getElementById('accTotals').innerHTML = `
         <div class="glass-inner"><div class="kpi-label">Valor de tus tokens</div><b>${dUSD(totVal)}</b></div>
         <div class="glass-inner"><div class="kpi-label">Si ejecutas tus planes</div><b class="c-btc">${dUSD(totTgt)}</b><span class="xs muted">${totVal ? 'x' + (totTgt / totVal).toFixed(2) + ' sobre hoy' : ''}</span></div>
         <div class="glass-inner"><div class="kpi-label">Ganancia realizada ${new Date().getFullYear()}</div><b class="${realizedSince(new Date().getFullYear() + '-01-01') >= 0 ? 'c-emerald' : 'c-crimson'}">${state.sales.length ? dSignedUSD(realizedSince(new Date().getFullYear() + '-01-01')) : '—'}</b><span class="xs muted">${(n => n + (n === 1 ? ' venta' : ' ventas'))(state.sales.filter(v => v.date >= new Date().getFullYear() + '-01-01').length)} este año</span></div>
-        <div class="glass-inner"><div class="kpi-label">Tokens ganados (${accPeriod})</div><b class="${gainedVal > 0 ? 'c-emerald' : gainedVal < 0 ? 'c-crimson' : ''}">${ref ? dSignedUSD(gainedVal) : '—'}</b><span class="xs muted">${ref ? 'a precio de hoy · desde ' + ref.date : 'primera foto: hoy'}</span></div>`;
+        <div class="glass-inner"><div class="kpi-label">Tokens ganados (${accPeriod})</div>${ref ? `
+          <div class="tg-row"><span>🌾 Cosecha</span>${sg(earnVal)}</div>
+          <div class="tg-row"><span>🛒 Comprado</span>${sg(boughtVal)}</div>
+          ${outVal > 0.005 ? `<div class="tg-row"><span>💰 Vendido</span>${sg(-outVal)}</div>` : ''}
+          <div class="tg-row tg-tot"><span>Total</span>${sg(gainedVal)}</div>
+          <span class="xs muted">a precio de hoy · desde ${ref.date}</span>` : `<b>—</b><span class="xs muted">primera foto: hoy</span>`}</div>`;
       const M = {};
       list.forEach(x => { M[x.t] = x.target && x.val > 0 ? x.tgtVal / x.val : 1; });
       document.getElementById('accViewTabs').innerHTML = [['token', 'Por token'], ['wallet', 'Por cartera'], ['pool', 'Por pool']]
@@ -6545,7 +6569,8 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
       rowsEl.innerHTML = list.map(x => {
         const dqTxt = x.dq === null ? '<span class="muted">sin historial</span>'
           : Math.abs(x.dq) < 1e-12 ? '<span class="muted">sin cambios</span>'
-          : `<span class="${x.dq > 0 ? 'ac-up' : 'ac-down'}">${x.dq > 0 ? '+' : '−'}${dTok(Math.abs(x.dq))}${x.dqPct !== null ? ` (${fmtPct(x.dqPct)})` : ''}</span>`;
+          : `<span class="${x.dq > 0 ? 'ac-up' : 'ac-down'}">${x.dq > 0 ? '+' : '−'}${dTok(Math.abs(x.dq))}${x.dqPct !== null ? ` (${fmtPct(x.dqPct)})` : ''}</span>`
+            + ((x.f.buy || x.f.sell || x.f.rem) ? `<span class="xs muted" style="display:block">${[Math.abs(x.earn) > 1e-12 ? `🌾 ${x.earn > 0 ? '+' : '−'}${dTok(Math.abs(x.earn))}` : '', x.f.buy ? `🛒 +${dTok(x.f.buy)}` : '', (x.f.sell + x.f.rem) ? `💰 −${dTok(x.f.sell + x.f.rem)}` : ''].filter(Boolean).join(' · ')}</span>` : '');
         const prog = x.target && x.target > 0 ? Math.max(0, Math.min(100, x.px / x.target * 100)) : 0;
         const mult = x.target && x.px ? x.target / x.px : 0;
         return `<div class="ac-row">
