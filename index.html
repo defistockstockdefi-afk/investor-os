@@ -3273,9 +3273,11 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
             ${selectedCgCoin ? renderSelectedCoinPreview(selectedCgCoin) : ''}
           </div>
           <form onsubmit="submitAddSpotToken(event)" class="grid grid-2">
-            <div style="grid-column:span 2;"><label class="field-label">Wallet Destino</label><select id="atWallet" class="select">${wOpts}</select></div>
-            <div><label class="field-label">Cantidad</label><input id="atQty" type="number" step="any" min="0.00000001" required class="input" placeholder="0.00" /></div>
-            <div><label class="field-label">P. Compra ($)</label><input id="atBuy" type="number" step="any" min="0" required class="input" value="${selectedCgCoin ? selectedCgCoin.current_price : ''}" placeholder="0.00" /></div>
+            <div style="grid-column:span 2;"><label class="field-label">Wallet Destino</label><select id="atWallet" class="select" onchange="fillPaySelect('atPay', this.value);atCalc()">${wOpts}</select></div>
+            <div><label class="field-label">Cantidad</label><input id="atQty" type="number" step="any" min="0.00000001" required class="input" placeholder="0.00" oninput="atCalc()" /></div>
+            <div><label class="field-label">P. Compra ($)</label><input id="atBuy" type="number" step="any" min="0" required class="input" value="${selectedCgCoin ? selectedCgCoin.current_price : ''}" placeholder="0.00" oninput="atCalc()" /></div>
+            <div style="grid-column:span 2;"><label class="field-label">Pagar con (se descuenta)</label><select id="atPay" class="select" onchange="atCalc()"></select></div>
+            <div style="grid-column:span 2;" class="glass-inner" id="atPrev"></div>
             <div style="grid-column:span 2;"><label class="field-label">P. Venta Objetivo ($) (Opcional)</label><input id="atSell" type="number" step="any" min="0" class="input" placeholder="Ej: 150000" /></div>
             <div style="grid-column:span 2;" class="flex gap-2 mt-1">
               <button type="submit" class="btn btn-btc w-full">+ Añadir a Cartera</button>
@@ -3283,6 +3285,20 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
             </div>
           </form>`
       });
+      fillPaySelect('atPay', document.getElementById('atWallet').value, false, 'No descontar (ya lo tenía / dinero de fuera)');
+      atCalc();
+    }
+    function atCalc() {
+      const box = document.getElementById('atPrev'); if (!box) return;
+      const q = parseFloat(document.getElementById('atQty').value) || 0, p = parseFloat(document.getElementById('atBuy').value) || 0;
+      const w = document.getElementById('atWallet').value, usd = q * p;
+      const t = selectedCgCoin ? canonTicker(selectedCgCoin.id || selectedCgCoin.symbol) : '';
+      const h = t ? (currentHoldings()[t] || { qty: 0, cost: 0, costQty: 0 }) : null;
+      box.innerHTML = q && p
+        ? `<div class="flex justify-between small"><span>Total invertido</span><b>${dUSD(usd)}</b></div>`
+          + (h ? `<div class="flex justify-between small"><span>Total ${escapeHtml(t)} tras la compra</span><b>${dTok(h.qty + q)}</b></div>` : '')
+          + `<div class="flex justify-between small"><span>Pago</span><b class="xs">${(() => { const k = document.getElementById('atPay').value; if (!k || k === 'none') return '<span class="muted">No se descuenta</span>'; const src = stableSourcesAll(w).find(x => x.key === k); if (!src) return ''; const left = src.bal - usd; return left < -0.01 ? `<span class="c-crimson">No alcanza: tienes ${dUSD(src.bal)}</span>` : `Quedan ${dUSD(Math.max(0, left))} en ${escapeHtml(src.label)}`; })()}</b></div>`
+        : '<div class="xs muted">Elige el token, escribe cantidad y precio. Si ya lo tenías de antes, elige «No descontar».</div>';
     }
 
     function renderSelectedCoinPreview(c) {
@@ -3346,12 +3362,11 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
       const qty = parseFloat(document.getElementById('atQty').value);
       const buy = parseFloat(document.getElementById('atBuy').value);
       const sell = parseFloat(document.getElementById('atSell').value) || 0;
-      if (qty <= 0) return;
-
-      state.spot.push({ id: 'sp-' + Date.now(), walletId, cgId: selectedCgCoin.id, ticker: String(selectedCgCoin.symbol).toUpperCase(), name: selectedCgCoin.name, qty, buy, sell });
-      saveState(true); closeModal(); renderTopTicker(); renderAll();
-      triggerCoinAnim(selectedCgCoin.symbol);
-      toast(`${qty} ${String(selectedCgCoin.symbol).toUpperCase()} añadido`, '🪙');
+      if (!(qty > 0)) return;
+      const t = canonTicker(selectedCgCoin.id || selectedCgCoin.symbol);
+      const ok = applyBuy({ t, walletId, qty, price: buy || 0, payKey: document.getElementById('atPay')?.value || 'none', coin: selectedCgCoin, sell });
+      if (!ok) return;
+      closeModal(); renderTopTicker(); renderAll();
     }
 
     function openCoinGeckoRadar() {
@@ -3963,7 +3978,7 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
               </div>
               <div style="grid-column:span 2;" class="flex gap-2">
                 <button type="submit" class="btn btn-btc w-full">${editing ? 'Guardar Cambios' : '+ Guardar Registro'}</button>
-                ${editing ? `<button type="button" class="btn btn-glass" onclick="openWealthHistoryModal()">Nuevo</button>` : ''}
+                <button type="button" class="btn btn-glass" onclick="captureWealthSnapshot();openWealthHistoryModal()" title="Guarda la foto de hoy con los datos actuales">📸 Hoy</button>${editing ? `<button type="button" class="btn btn-glass" onclick="openWealthHistoryModal()">Nuevo</button>` : ''}
               </div>
             </form>
           </div>
@@ -5214,7 +5229,7 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
     function openQuickHarvestModal() {
       openModal({
         badge: 'Cosecha 70 / 30', title: '🌾 Cosechar Fees al Bote',
-        body: `<form onsubmit="submitQuickHarvest(event)" class="grid"><div><label class="field-label">Importe cosechado ($)</label><input id="qhUsd" type="number" step="any" min="0.01" class="input" value="40" required /></div><button type="submit" class="btn btn-btc w-full">Cosechar (70% Satélite / 30% BTC)</button></form>`
+        body: `<form onsubmit="submitQuickHarvest(event)" class="grid"><div><label class="field-label">¿De qué pool?</label><select id="qhPool" class="select" onchange="const p=state.defiStrategy.pools.find(x=>x.id===this.value);document.getElementById('qhDays').value=p?daysSinceLastFee(p):30"><option value="">Sin pool concreta</option>${state.defiStrategy.pools.map(p => `<option value="${p.id}">${escapeHtml(p.pair)} · ${escapeHtml(p.proto)} · ${escapeHtml(getWalletById(p.walletId).code)}</option>`).join('')}</select></div><div class="grid grid-2" style="gap:0.6rem;"><div><label class="field-label">Importe cosechado ($)</label><input id="qhUsd" type="number" step="any" min="0.01" class="input" value="40" required /></div><div><label class="field-label">Días del periodo</label><input id="qhDays" type="number" min="1" class="input" value="30" /></div></div><div class="xs muted">Va al Bote: 70% Satélite y 30% para comprar BTC. Si eliges la pool, queda en su historial.</div><button type="submit" class="btn btn-btc w-full">Cosechar (70% Satélite / 30% BTC)</button></form>`
       });
     }
     function submitQuickHarvest(e) {
@@ -5224,8 +5239,10 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
       state.defiStrategy.totalHarvestedUsd += val;
       state.defiStrategy.satelliteAmmoUsd += val * 0.70;
       state.defiStrategy.btcTaxPotUsd += val * 0.30;
-      saveState(true); closeModal(); renderDeFiStrategy(); triggerFeesAnim();
-      toast(`+${fmtUSD(val)} cosechados (70/30)`, '🌾');
+      const p = state.defiStrategy.pools.find(x => x.id === document.getElementById('qhPool')?.value);
+      if (p) { p.history = p.history || []; p.history.unshift({ id: 'h-' + Date.now(), date: todayLocal(), type: 'harvest', days: Math.max(1, parseInt(document.getElementById('qhDays').value, 10) || 30), usd: val, detail: '70% Satélite / 30% BTC' }); }
+      saveState(true); closeModal(); renderAll(); triggerFeesAnim();
+      toast(`+${fmtUSD(val)} cosechados (70/30)` + (p ? ' · ' + p.pair : ''), '🌾');
     }
 
     function convertBtcTaxToSpot() {
@@ -5243,7 +5260,7 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
       const wOpts = state.wallets.map(w => `<option value="${w.id}">${escapeHtml(w.code)}</option>`).join('');
       openModal({
         badge: 'Estrategia 2 Fases', title: '+ Añadir Nueva Pool',
-        body: `<form onsubmit="submitAddPool(event)" class="grid grid-2"><div><label class="field-label">Fase</label><select id="npPh" class="select"><option value="1">Fase 1 (Base)</option><option value="2">Fase 2 (Satélite)</option></select></div><div><label class="field-label">Wallet</label><select id="npW" class="select" onchange="fillPaySelect('npPay', this.value, true)">${wOpts}</select></div><div><label class="field-label">Par</label><input id="npPair" class="input" required placeholder="SOL / USDC" /></div><div><label class="field-label">Protocolo</label><input id="npPr" class="input" placeholder="Raydium" /></div><div><label class="field-label">Base ($)</label><input id="npBase" type="number" step="any" class="input" value="100" /></div><div><label class="field-label">APY %</label><input id="npApr" type="number" step="any" class="input" value="40" /></div><div style="grid-column:span 2;"><label class="field-label">Pagar con</label><select id="npPay" class="select"></select></div><div style="grid-column:span 2;"><button type="submit" class="btn btn-btc w-full">Crear Pool</button></div></form>`
+        body: `<form onsubmit="submitAddPool(event)" class="grid grid-2"><div class="xs muted" style="grid-column:span 2;">Al crearla te propongo su APY en vivo de Beefy o DefiLlama: toca el resultado correcto y guarda.</div><div><label class="field-label">Fase</label><select id="npPh" class="select"><option value="1">Fase 1 (Base)</option><option value="2">Fase 2 (Satélite)</option></select></div><div><label class="field-label">Wallet</label><select id="npW" class="select" onchange="fillPaySelect('npPay', this.value, true)">${wOpts}</select></div><div><label class="field-label">Par</label><input id="npPair" class="input" required placeholder="SOL / USDC" /></div><div><label class="field-label">Protocolo</label><input id="npPr" class="input" placeholder="Raydium" /></div><div><label class="field-label">Base ($)</label><input id="npBase" type="number" step="any" class="input" value="100" /></div><div><label class="field-label">APY %</label><input id="npApr" type="number" step="any" class="input" value="40" /></div><div style="grid-column:span 2;"><label class="field-label">Pagar con</label><select id="npPay" class="select"></select></div><div style="grid-column:span 2;"><button type="submit" class="btn btn-btc w-full">Crear Pool</button></div></form>`
       });
       fillPaySelect('npPay', document.getElementById('npW').value, true);
     }
@@ -5254,8 +5271,17 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
       const base = parseFloat(document.getElementById('npBase').value) || 0;
       const pay = payFrom(document.getElementById('npPay')?.value || 'none', document.getElementById('npW').value, base);
       if (!pay) { toast('No hay suficiente saldo ahí: elige otra fuente o «No descontar»', '⚠️'); return; }
-      state.defiStrategy.pools.push({ fundedBy: pay, id: 'p-' + Date.now(), phase: parseInt(document.getElementById('npPh').value, 10), walletId: document.getElementById('npW').value, pair, tokenA: a || 'TOK', tokenB: b || 'USD', proto: document.getElementById('npPr').value.trim() || 'DeFi', nominalApr: parseFloat(document.getElementById('npApr').value) || 0, apySrc: 'manual', apyId: '', apyAt: Date.now(), rangeMode: 'none', daysActive: 1, openedAt: Date.now(), baseCapital: base, feesReinvUsd: 0, feeTokens: {}, currentVal: base, status: 'En Rango', outOfRangeSince: null, history: [] });
-      saveState(true); closeModal(); renderDeFiStrategy(); toast(`Pool ${pair} creada`);
+      const newId = 'p-' + Date.now();
+      state.defiStrategy.pools.push({ fundedBy: pay, id: newId, phase: parseInt(document.getElementById('npPh').value, 10), walletId: document.getElementById('npW').value, pair, tokenA: a || 'TOK', tokenB: b || 'USD', proto: document.getElementById('npPr').value.trim() || 'DeFi', nominalApr: parseFloat(document.getElementById('npApr').value) || 0, apySrc: 'manual', apyId: '', apyAt: Date.now(), rangeMode: 'none', daysActive: 1, openedAt: Date.now(), baseCapital: base, feesReinvUsd: 0, feeTokens: {}, currentVal: base, status: 'En Rango', outOfRangeSince: null, history: [] });
+      saveState(true); renderAll(); toast(`Pool ${pair} creada`);
+      // Abre la ficha y propone el APY en vivo (Beefy o DefiLlama) para confirmarlo con un toque
+      openPoolDetail(newId);
+      setTimeout(() => {
+        const sel = document.getElementById('paSrc'); if (!sel) return;
+        sel.value = /beefy/i.test(document.getElementById('npPr')?.value || state.defiStrategy.pools.find(x => x.id === newId).proto) ? 'beefy' : 'llama';
+        const box = document.getElementById('paSearchRes'); if (box) box.scrollIntoView({ block: 'center' });
+        searchPoolApyId(newId);
+      }, 60);
     }
 
     function updateStressLTV() { renderStressLab(); }
@@ -6676,18 +6702,27 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
       const liquid = x => (/\b(USDC|USDT)\b/i.test(x.label) ? 1 : 0);
       return out.sort((a, b) => (b.kind === 'ammo') - (a.kind === 'ammo') || liquid(b) - liquid(a) || b.bal - a.bal);
     }
+    // Fuentes de la wallet elegida primero y, después, las de las demás wallets (por si pagas desde otra)
+    function stableSourcesAll(walletId, withAmmo = false) {
+      const own = stableSources(walletId, withAmmo);
+      const others = [];
+      state.wallets.forEach(w => { if (w.id !== walletId) stableSources(w.id, false).forEach(x => others.push({ ...x, other: true, walletId: w.id, label: `${w.code} · ${x.label}` })); });
+      return own.concat(others);
+    }
     function fillPaySelect(selId, walletId, withAmmo = false, noneLabel = 'No descontar (dinero de fuera)') {
       const sel = document.getElementById(selId); if (!sel) return;
-      const src = stableSources(walletId, withAmmo);
-      sel.innerHTML = src.map(x => `<option value="${escapeHtml(x.key)}">${escapeHtml(x.label)} · ${discreteMode ? '••••' : fmtUSD(x.bal)}</option>`).join('')
-        + `<option value="none">${escapeHtml(noneLabel)}</option>`;
-      sel.value = src.length ? src[0].key : 'none';
+      const all = stableSourcesAll(walletId, withAmmo), own = all.filter(x => !x.other), oth = all.filter(x => x.other);
+      const opt = x => `<option value="${escapeHtml(x.key)}">${escapeHtml(x.label)} · ${discreteMode ? '••••' : fmtUSD(x.bal)}</option>`;
+      sel.innerHTML = own.map(opt).join('')
+        + `<option value="none">${escapeHtml(noneLabel)}</option>`
+        + (oth.length ? `<optgroup label="Desde otra wallet">${oth.map(opt).join('')}</optgroup>` : '');
+      sel.value = own.length ? own[0].key : 'none';
     }
     function buyPayOpts() { fillPaySelect('byPay', document.getElementById('byWal').value); }
     // Descuenta usd de la fuente y devuelve lo necesario para deshacerlo (o null si no alcanza).
     function payFrom(key, walletId, usd) {
       if (!key || key === 'none' || !(usd > 0)) return { key: 'none' };
-      const src = stableSources(walletId, true).find(x => x.key === key);
+      const src = stableSourcesAll(walletId, true).find(x => x.key === key);
       if (!src || src.bal + 0.01 < usd) return null;
       if (src.kind === 'ammo') {
         const prev = { ammo: Number(state.defiStrategy.satelliteAmmoUsd) || 0 };
@@ -6708,9 +6743,10 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
         sp.qty = +Math.max(0, sp.qty - usd / (src.px || 1)).toFixed(8);
         return { key, kind: 'spot', id: sp.id, prev, usd, label: src.label, left: sp.qty * (src.px || 1) };
       }
-      const prev = { fm: Number(state.perps.freeMargin[walletId]) || 0 };
-      state.perps.freeMargin[walletId] = +Math.max(0, prev.fm - usd).toFixed(2);
-      return { key, kind: 'perp', id: walletId, prev, usd, label: src.label, left: state.perps.freeMargin[walletId] };
+      const pw = src.id;
+      const prev = { fm: Number(state.perps.freeMargin[pw]) || 0 };
+      state.perps.freeMargin[pw] = +Math.max(0, prev.fm - usd).toFixed(2);
+      return { key, kind: 'perp', id: pw, prev, usd, label: src.label, left: state.perps.freeMargin[pw] };
     }
     function unpay(pay) {
       if (!pay || pay.key === 'none') return;
@@ -6722,7 +6758,7 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
     // Ingresa usd en una stable de la wallet (cobro de una venta). Devuelve lo necesario para deshacerlo.
     function receiveTo(key, walletId, usd) {
       if (!key || key === 'none' || !(usd > 0)) return { key: 'none' };
-      const src = stableSources(walletId).find(x => x.key === key);
+      const src = stableSourcesAll(walletId).find(x => x.key === key);
       if (!src) return { key: 'none' };
       if (src.kind === 'defi') {
         const d = state.defi.find(x => x.id === src.id), prev = { val: d.val, baseCost: d.baseCost };
@@ -6737,9 +6773,10 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
         sp.qty = +(q0 + add).toFixed(8);
         return { key, kind: 'spot', id: sp.id, prev, usd, label: src.label, left: sp.qty * px };
       }
-      const prev = { fm: Number(state.perps.freeMargin[walletId]) || 0 };
-      state.perps.freeMargin[walletId] = +(prev.fm + usd).toFixed(2);
-      return { key, kind: 'perp', id: walletId, prev, usd, label: src.label, left: state.perps.freeMargin[walletId] };
+      const rw = src.id;
+      const prev = { fm: Number(state.perps.freeMargin[rw]) || 0 };
+      state.perps.freeMargin[rw] = +(prev.fm + usd).toFixed(2);
+      return { key, kind: 'perp', id: rw, prev, usd, label: src.label, left: state.perps.freeMargin[rw] };
     }
     function unreceive(r) {
       if (!r || r.key === 'none') return;
@@ -6774,7 +6811,7 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
     function payPreview(w, usd) {
       const key = document.getElementById('byPay')?.value;
       if (!key || key === 'none') return `<div class="flex justify-between small"><span>Pago</span><b class="muted">No se descuenta de ninguna wallet</b></div>`;
-      const src = stableSources(w, true).find(x => x.key === key);
+      const src = stableSourcesAll(w, true).find(x => x.key === key);
       if (!src) return '';
       const left = src.bal - usd, short = left < -0.01;
       return `<div class="flex justify-between small"><span>Quedan en ${escapeHtml(src.label)}</span><b class="${short ? 'c-crimson' : ''}">${short ? 'No alcanza: tienes ' + dUSD(src.bal) : dUSD(Math.max(0, left))}</b></div>`;
@@ -6786,9 +6823,15 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
       const date = document.getElementById('byDate').value || localDay();
       if (!(qty > 0) || !(price > 0)) { toast('Indica cantidad y precio', '⚠️'); return; }
       const payKey = document.getElementById('byPay')?.value || 'none';
+      if (applyBuy({ t, walletId, qty, price, date, payKey })) { closeModal(); renderAll(); }
+    }
+    // Registra una compra: suma a la posición (coste medio), descuenta el pago y deja «Deshacer» disponible.
+    function applyBuy({ t, walletId, qty, price, date, payKey, coin = null, sell = 0 }) {
+      date = date || localDay();
       const pay = payFrom(payKey, walletId, qty * price);
-      if (!pay) { toast('No hay suficiente saldo en esa stable: elige otra o «No descontar»', '⚠️'); return; }
-      const proto = state.spot.find(sp => canonTicker(sp.cgId || sp.ticker) === t);
+      if (!pay) { toast('No hay suficiente saldo en esa stable: elige otra o «No descontar»', '⚠️'); return false; }
+      const proto = state.spot.find(sp => canonTicker(sp.cgId || sp.ticker) === t)
+        || (coin ? { cgId: coin.id, ticker: String(coin.symbol || t).toUpperCase(), name: coin.name || t, sell: 0 } : null);
       let sp = state.spot.find(x => x.walletId === walletId && canonTicker(x.cgId || x.ticker) === t);
       const rec = { id: 'buy-' + Date.now(), date, t, walletId, qty, price, created: !sp, pay };
       if (sp) {
@@ -6797,21 +6840,23 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
         sp.qty = +(q0 + qty).toFixed(10);
         sp.buy = +((q0 * b0 + qty * price) / (q0 + qty)).toFixed(8);
       } else {
-        sp = { id: 'sp-' + Date.now(), walletId, cgId: proto ? proto.cgId : '', ticker: proto ? proto.ticker : t, name: proto ? proto.name : t, qty, buy: price, sell: proto ? proto.sell : 0 };
+        sp = { id: 'sp-' + Date.now(), walletId, cgId: proto ? proto.cgId : '', ticker: proto ? proto.ticker : t, name: proto ? proto.name : t, qty, buy: price, sell: isHodl(t) ? 0 : (sell || (proto ? proto.sell : 0) || 0) };
         state.spot.push(sp); rec.spotId = sp.id;
       }
+      if (sell > 0 && !isHodl(t)) { rec.prevSell = sp.sell; sp.sell = sell; }
       state.buys.unshift(rec);
       state.notes.unshift({ id: 'n-' + Date.now(), date, cat: 'DCA', text: `Compra de ${fmtTok(qty)} ${t} a ${fmtUSD(price)} (${fmtUSD(qty * price)}) en ${walletId}. Coste medio en ${walletId}: ${fmtUSD(sp.buy)}.` + (pay.key !== 'none' ? ` Pagado con ${pay.label}: quedan ${fmtUSD(pay.left)}.` : '') });
-      saveState(true); closeModal(); renderAll();
+      saveState(true);
       try { triggerCoinAnim(t); } catch (er) {}
-      toast(`+${fmtTok(qty)} ${t} registrados`, '🛒');
+      toast(`+${fmtTok(qty)} ${t} registrados` + (pay.key !== 'none' ? ` · −${fmtUSD(qty * price)} de ${pay.label}` : ''), '🛒');
+      return true;
     }
     function undoBuy(id) {
       const i = state.buys.findIndex(b => b.id === id); if (i !== 0) return;
       const b = state.buys[0], sp = state.spot.find(x => x.id === b.spotId);
       if (sp) {
         if (b.created) state.spot = state.spot.filter(x => x.id !== sp.id);
-        else { sp.qty = b.prevQty; sp.buy = b.prevBuy; }
+        else { sp.qty = b.prevQty; sp.buy = b.prevBuy; if (b.prevSell !== undefined) sp.sell = b.prevSell; }
       }
       unpay(b.pay);
       state.buys.shift();
@@ -6910,7 +6955,7 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
       el.innerHTML = qty && pv ? `<div class="flex justify-between small"><span>Coste medio en ${escapeHtml(sp.walletId)}</span><b>${discreteMode ? '••••' : fmtUSD(sp.buy)}</b></div>
         <div class="flex justify-between small"><span>Ganancia realizada</span><b class="${gain >= 0 ? 'c-emerald' : 'c-crimson'}">${dSignedUSD(gain)}</b></div>
         <div class="flex justify-between small"><span>Te quedan en ${escapeHtml(sp.walletId)}</span><b class="${over ? 'c-crimson' : ''}">${over ? 'No tienes tanto: máx. ' + fmtTok(sp.qty) : dTok(sp.qty - qty) + ' ' + escapeHtml(t)}</b></div>${(() => {
-          const key = document.getElementById('slPay')?.value, src = key && key !== 'none' ? stableSources(sp.walletId).find(x => x.key === key) : null;
+          const key = document.getElementById('slPay')?.value, src = key && key !== 'none' ? stableSourcesAll(sp.walletId).find(x => x.key === key) : null;
           return src ? `<div class="flex justify-between small"><span>${escapeHtml(src.label)} pasa a</span><b class="c-emerald">${dUSD(src.bal + qty * pv)}</b></div>` : `<div class="flex justify-between small"><span>Cobro</span><b class="muted">No se suma a ninguna stable</b></div>`;
         })()}`
         : '<div class="xs muted">Escribe la cantidad y el precio (o el total recibido), o elige un tramo del plan.</div>';
