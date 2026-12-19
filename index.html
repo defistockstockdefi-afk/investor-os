@@ -2399,6 +2399,7 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
                 <option value="Oportunidad">Oportunidad</option>
                 <option value="Reflexión">Reflexión</option>
                 <option value="Venta">Venta</option>
+                <option value="Ajuste">Ajuste</option>
               </select>
             </div>
             <div>
@@ -2512,6 +2513,7 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
     // 1. SLOW ANIMATION ENGINE (HTML5 CANVAS ~4s)
     // =========================================================================
     const ICONS_S7 = {
+      minus: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8 12h8" stroke="#E8E32B"/></svg>`,
       // 1C: Candlesticks (left/right titanium #9CA3AF, middle orange #E8E32B)
       candlesticks: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="4" x2="6" y2="7" stroke="#9CA3AF"></line><rect x="4" y="7" width="4" height="9" rx="1" stroke="#9CA3AF"></rect><line x1="6" y1="16" x2="6" y2="20" stroke="#9CA3AF"></line><line x1="12" y1="6" x2="12" y2="10" stroke="#E8E32B"></line><rect x="10" y="10" width="4" height="8" rx="1" stroke="#E8E32B"></rect><line x1="12" y1="18" x2="12" y2="21" stroke="#E8E32B"></line><line x1="18" y1="3" x2="18" y2="6" stroke="#9CA3AF"></line><rect x="16" y="6" width="4" height="8" rx="1" stroke="#9CA3AF"></rect><line x1="18" y1="14" x2="18" y2="18" stroke="#9CA3AF"></line></svg>`,
       // 4D: Precision Target Crosshair (#9CA3AF + center #E8E32B dot)
@@ -3021,6 +3023,7 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
       if (!Array.isArray(parsed.tokenSnaps)) parsed.tokenSnaps = [];
       if (!parsed.sellPlans || typeof parsed.sellPlans !== 'object' || Array.isArray(parsed.sellPlans)) parsed.sellPlans = {};
       if (!Array.isArray(parsed.buys)) parsed.buys = [];
+      if (!Array.isArray(parsed.removals)) parsed.removals = [];
       if (!Array.isArray(parsed.sales)) parsed.sales = [];
       parsed.defiStrategy.pools.forEach(pl => {
         if (!(Number(pl.openedAt) > 0)) pl.openedAt = Date.now() - Math.max(1, Number(pl.daysActive) || 30) * 86400000;
@@ -3438,7 +3441,7 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
 
       const pctCell = (lbl, val) => `<div class="glass-inner text-center"><div class="xs muted">${lbl}</div><div class="bold small ${val >= 0 ? 'c-emerald' : 'c-crimson'}">${fmtPct(val)}</div></div>`;
       const footBtns = spotId
-        ? `<div class="flex gap-1"><button class="btn btn-glass btn-sm" onclick="openEditSpotModal('${spotId}')">${ICONS_S7.pen} <span>Editar</span></button><button class="btn btn-crimson btn-sm" onclick="deleteSpotToken('${spotId}', true)">${ICONS_S7.trash} <span>Eliminar</span></button></div><button class="btn btn-btc btn-sm" onclick="openAddTokenModal('${c.id}')">+ Comprar más</button>`
+        ? `<div class="flex gap-1"><button class="btn btn-glass btn-sm" onclick="openSubtractTokenModal('${spotId}')">${ICONS_S7.minus} <span>Restar</span></button><button class="btn btn-glass btn-sm" onclick="openEditSpotModal('${spotId}')">${ICONS_S7.pen} <span>Editar</span></button><button class="btn btn-crimson btn-sm" onclick="deleteSpotToken('${spotId}', true)">${ICONS_S7.trash} <span>Eliminar</span></button></div><button class="btn btn-btc btn-sm" onclick="openAddTokenModal('${c.id}')">+ Comprar más</button>`
         : `<button class="btn btn-glass btn-sm" onclick="closeModal()">Cerrar</button><button class="btn btn-btc btn-sm" onclick="openAddTokenModal('${c.id}')">+ Añadir / Comprar</button>`;
 
       openModal({
@@ -4067,6 +4070,7 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
                 <div class="xs muted">Live: <strong class="c-btc">${fmtUSD(live)}</strong> <span class="${ch24 >= 0 ? 'c-emerald' : 'c-crimson'}">(${fmtPct(ch24)} 24h)</span></div>
                 <div class="flex items-center gap-1">
                   <button class="icon-btn-s7" onclick="openCoinMetricsModal('${cg}', false, '${sp.id}')" title="Métricas CoinGecko">${ICONS_S7.candlesticks}</button>
+                  <button class="icon-btn-s7" onclick="openSubtractTokenModal('${sp.id}')" title="Restar (error, pago o envío)">${ICONS_S7.minus}</button>
                   <button class="icon-btn-s7" onclick="openEditSpotModal('${sp.id}')" title="Editar">${ICONS_S7.pen}</button>
                   <button class="icon-btn-s7 del-s7" onclick="deleteSpotToken('${sp.id}')" title="Eliminar">${ICONS_S7.trash}</button>
                 </div>
@@ -4243,6 +4247,76 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
       sp.sell = parseFloat(document.getElementById('esSell').value) || 0;
       saveState(true); closeModal(); renderAll(); toast('Spot actualizado');
     }
+    // ---------- Restar tokens sin que cuente como venta (error, pago, envío, comisión…) ----------
+    const SUB_REASONS = [
+      { k: 'error', n: 'Añadido por error', d: 'Lo quita como si nunca hubiera estado' },
+      { k: 'pago', n: 'Pago o envío a alguien', d: 'Salió de tu cartera sin venderlo' },
+      { k: 'comision', n: 'Comisión / gas', d: 'Se fue en comisiones' },
+      { k: 'perdida', n: 'Pérdida / hackeo', d: 'Ya no lo tienes' },
+      { k: 'otro', n: 'Otro motivo', d: '' }
+    ];
+    function openSubtractTokenModal(id) {
+      const sp = state.spot.find(x => x.id === id); if (!sp) return;
+      const t = canonTicker(sp.cgId || sp.ticker), w = getWalletById(sp.walletId);
+      const last = (state.removals || [])[0];
+      openModal({
+        badge: 'Restar token · no es una venta', title: `➖ Restar ${escapeHtml(sp.ticker)} de ${escapeHtml(w.code)}`,
+        body: `<form onsubmit="submitSubtractToken(event,'${sp.id}')" class="grid">
+          <div class="glass-inner flex justify-between small"><span>Tienes en ${escapeHtml(w.code)} · ${escapeHtml(w.name)}</span><b>${dTok(sp.qty)} ${escapeHtml(sp.ticker)}</b></div>
+          <div><label class="field-label" for="sbQty">Cantidad a restar</label>
+            <div class="flex gap-2"><input id="sbQty" class="input" type="number" step="any" min="0" inputmode="decimal" required oninput="subCalc('${sp.id}')" />
+            <button type="button" class="btn btn-glass btn-sm" onclick="document.getElementById('sbQty').value='${sp.qty}';subCalc('${sp.id}')">Todo</button></div></div>
+          <div><label class="field-label" for="sbWhy">Motivo</label><select id="sbWhy" class="select" onchange="subCalc('${sp.id}')">${SUB_REASONS.map(r => `<option value="${r.k}">${r.n}${r.d ? ' · ' + r.d : ''}</option>`).join('')}</select></div>
+          <div><label class="field-label" for="sbNote">Nota (opcional)</label><input id="sbNote" class="input" placeholder="Ej: pago a Juan, cena" /></div>
+          <div class="glass-inner" id="sbPrev"></div>
+          <div class="xs muted">No cuenta como venta: no suma ganancia realizada ni entra en el plan de venta. El precio medio de lo que te queda no cambia.</div>
+          <button type="submit" class="btn btn-btc w-full">Restar</button>
+        </form>
+        ${last ? `<div class="kpi-label mt-3">Último ajuste</div><div class="flex justify-between items-center small" style="padding:0.35rem 0;border-top:1px solid var(--glass-border);"><span>${escapeHtml(last.date)} · <b>−${dTok(last.qty)} ${escapeHtml(last.t)}</b> <span class="xs muted">${escapeHtml(last.walletId)} · ${escapeHtml((SUB_REASONS.find(r => r.k === last.reason) || {}).n || '')}</span></span><button class="btn btn-glass btn-sm" onclick="undoSubtract('${last.id}')">Deshacer</button></div>` : ''}`,
+        foot: ''
+      });
+      subCalc(sp.id);
+    }
+    function subCalc(id) {
+      const sp = state.spot.find(x => x.id === id), box = document.getElementById('sbPrev'); if (!sp || !box) return;
+      const q = Math.min(parseFloat(document.getElementById('sbQty').value) || 0, sp.qty);
+      const px = priceOf(canonTicker(sp.cgId || sp.ticker)) || sp.buy;
+      box.innerHTML = q > 0
+        ? `<div class="flex justify-between small"><span>Te quedan</span><b>${dTok(sp.qty - q)} ${escapeHtml(sp.ticker)}</b></div>
+           <div class="flex justify-between small"><span>Valor de lo que restas (hoy)</span><b>${dUSD(q * px)}</b></div>
+           <div class="flex justify-between small"><span>Coste que sale del «aportado»</span><b>${dUSD(q * (Number(sp.buy) || 0))}</b></div>${q >= sp.qty - 1e-12 ? '<div class="xs c-amber mt-1">Restas todo: la posición desaparece de esta wallet.</div>' : ''}`
+        : '<div class="xs muted">Escribe cuánto quieres restar.</div>';
+    }
+    function submitSubtractToken(e, id) {
+      e.preventDefault();
+      const sp = state.spot.find(x => x.id === id); if (!sp) return;
+      let q = parseFloat(document.getElementById('sbQty').value) || 0;
+      if (!(q > 0)) { toast('Indica una cantidad', '⚠️'); return; }
+      if (q > sp.qty * (1 + 1e-9)) { toast(`Solo tienes ${fmtTok(sp.qty)} ${sp.ticker} aquí`, '⚠️'); return; }
+      q = Math.min(q, sp.qty);
+      const reason = document.getElementById('sbWhy').value, note = document.getElementById('sbNote').value.trim();
+      const t = canonTicker(sp.cgId || sp.ticker), px = priceOf(t) || sp.buy;
+      const rec = { id: 'rm-' + Date.now(), date: localDay(), t, walletId: sp.walletId, spotId: sp.id, qty: q, prevQty: sp.qty, reason, note, usd: +(q * px).toFixed(2) };
+      const left = +(sp.qty - q).toFixed(10);
+      if (left <= 1e-12) { rec.removedPos = { ...sp, idx: state.spot.indexOf(sp) }; state.spot = state.spot.filter(x => x.id !== sp.id); }
+      else sp.qty = left;
+      state.removals = state.removals || []; state.removals.unshift(rec);
+      const rn = (SUB_REASONS.find(r => r.k === reason) || {}).n || reason;
+      rec.noteId = 'n-' + Date.now();
+      state.notes.unshift({ id: rec.noteId, date: rec.date, cat: 'Ajuste', text: `Restado ${fmtTok(q)} ${t} de ${sp.walletId} (${rn}${note ? ': ' + note : ''}) · ≈${fmtUSD(rec.usd)}. Quedan ${fmtTok(Math.max(0, left))} ${t}.` });
+      saveState(true); closeModal(); renderTopTicker(); renderAll();
+      toast(`−${fmtTok(q)} ${t} (${rn})`, '➖');
+    }
+    function undoSubtract(id) {
+      const r = (state.removals || [])[0]; if (!r || r.id !== id) return;
+      if (r.removedPos) { const { idx, ...pos } = r.removedPos; state.spot.splice(Math.min(idx, state.spot.length), 0, pos); }
+      else { const sp = state.spot.find(x => x.id === r.spotId); if (sp) sp.qty = r.prevQty; }
+      state.removals.shift();
+      state.notes = state.notes.filter(n => n.id !== r.noteId);
+      saveState(true); closeModal(); renderTopTicker(); renderAll();
+      toast('Ajuste deshecho', '↺');
+    }
+
     function deleteSpotToken(id, fromModal = false) {
       state.spot = state.spot.filter(x => x.id !== id);
       saveState(true); if (fromModal) closeModal(); renderAll(); toast('Token eliminado', '🗑️');
