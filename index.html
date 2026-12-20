@@ -1469,6 +1469,10 @@
   
     /* ===== Cabecera compacta + widget bitcoiner ===== */
     .glass-header > .container { overflow:visible; }
+    /* Con fondo animado, tarjetas algo translúcidas para que se vea detrás */
+    html.bgfx-on .glass-card, html.bgfx-on .wallet-header-card { background-color: color-mix(in srgb, var(--glass-bg) 50%, transparent) !important; }
+    html.bgfx-on .glass-card .glass-inner { background-color: color-mix(in srgb, var(--glass-bg) 30%, transparent) !important; }
+    html.bgfx-on .glass-card { backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); }
     .hdr-row { display:flex; align-items:center; gap:.5rem; min-height:40px; }
     .hdr-row .btc-emblem { width:32px; height:32px; font-size:1.05rem; }
     .hdr-title { min-width:0; flex-shrink:0; }
@@ -1820,6 +1824,9 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8.5 5v10L12 22l-8.5-5V7z"></path><path d="M12 22V12M20.5 7L12 12 3.5 7"></path></svg>
             </button>
             <button class="header-sq-btn hdr-mini" id="btnWidgetPick" title="Elegir widget bitcoiner"><b style="font-size:.85rem">₿</b></button>
+            <button class="header-sq-btn hdr-mini" id="btnBgfx" title="Fondo animado">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect><path d="M10 6.5h4M17.5 10v4"></path></svg>
+            </button>
           </div>
         </div>
       </div>
@@ -5844,6 +5851,7 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
       document.addEventListener('click', e => { if (!pop.contains(e.target) && e.target !== more) setOpen(false); });
       document.getElementById('btnSkin').addEventListener('click', () => { setOpen(false); openSkinPicker(); });
       document.getElementById('btnWidgetPick').addEventListener('click', () => { setOpen(false); openBtcwPicker(); });
+      document.getElementById('btnBgfx').addEventListener('click', () => { setOpen(false); openBgfxPicker(); });
     })();
 
     // ---- Estilos (temas blockchain) ----
@@ -6004,6 +6012,187 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
       setInterval(() => btcwFetch(), 60000);
       document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - btcw.fetchedAt > 60000) btcwFetch(); });
     })();
+    // ---- Fondo animado (opcional) ----
+    const BGFX_KEY = 'investor_os_bgfx';
+    const BGFX_MODES = [
+      { k: 'none', ico: '⏹️', n: 'Sin animación', d: 'El fondo de siempre (gasta menos batería)' },
+      { k: 'blocks', ico: '⛓️', n: 'Cadena de bloques', d: 'Bloques que se llenan, se confirman y avanzan' },
+      { k: 'mempool', ico: '🌧️', n: 'Mempool', d: 'Transacciones que caen y llenan el siguiente bloque' },
+      { k: 'nodes', ico: '🕸️', n: 'Red de nodos', d: 'Nodos conectados y pagos viajando entre ellos' },
+      { k: 'hash', ico: '#️⃣', n: 'Lluvia de hashes', d: 'Hashes cayendo y, a veces, un bloque encontrado' },
+      { k: 'waves', ico: '🌊', n: 'Ondas de precio', d: 'Verdes o rojas según cómo va BTC hoy' }
+    ];
+    const bgfx = { mode: 'none', cv: null, ctx: null, w: 0, h: 0, raf: 0, last: 0, t: 0, col: {}, st: null, lastH: 0 };
+    try { bgfx.mode = localStorage.getItem(BGFX_KEY) || 'none'; } catch (e) {}
+    if (!BGFX_MODES.some(m => m.k === bgfx.mode)) bgfx.mode = 'none';
+    function bgfxColors() {
+      const cs = getComputedStyle(document.documentElement), g = v => (cs.getPropertyValue(v) || '').trim();
+      const light = document.documentElement.getAttribute('data-theme') === 'light';
+      bgfx.col = { btc: g('--btc') || '#E8E32B', em: g('--emerald') || '#10b981', cr: g('--crimson') || '#ef4444', tx: g('--text-primary') || '#fff', light };
+      if (bgfx.cv) bgfx.cv.style.opacity = light ? '0.6' : '0.85';
+    }
+    function bgfxResize() {
+      if (!bgfx.cv) return;
+      const dpr = Math.min(1.5, window.devicePixelRatio || 1);
+      bgfx.w = innerWidth; bgfx.h = innerHeight;
+      bgfx.cv.width = Math.round(bgfx.w * dpr); bgfx.cv.height = Math.round(bgfx.h * dpr);
+      bgfx.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      bgfx.st = null;
+    }
+    const rnd = (a, b) => a + Math.random() * (b - a);
+    function alpha(c, a) {   // admite #rgb/#rrggbb o rgb()
+      if (c.startsWith('#')) { let h = c.slice(1); if (h.length === 3) h = h.split('').map(x => x + x).join(''); const n = parseInt(h, 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; }
+      const m = c.match(/\d+(\.\d+)?/g); return m ? `rgba(${m[0]},${m[1]},${m[2]},${a})` : c;
+    }
+    // --- 1. Cadena de bloques ---
+    function fxBlocks(c, dt) {
+      const W = bgfx.w, H = bgfx.h, C = bgfx.col;
+      const S = bgfx.st || (bgfx.st = { rows: [{ y: H * 0.3, s: 1, dir: 1, a: 1 }, { y: H * 0.72, s: 0.7, dir: -1, a: 0.55 }].map(r => ({ ...r, off: 0, fill: Math.random(), slide: 0, h0: btcwHeight() - 8 })) });
+      S.rows.forEach(r => {
+        const bs = 46 * r.s, gap = 26 * r.s, step = bs + gap;
+        if (r.slide > 0) { const d = Math.min(r.slide, dt * 0.09 * step / 16); r.off += d; r.slide -= d; if (r.slide <= 0.01) { r.off = 0; r.h0++; r.slide = 0; } }
+        else { r.fill += dt / 22000; if (r.fill >= 1) { r.fill = 0; r.slide = step; r.flash = 1; } }
+        if (r.flash) r.flash = Math.max(0, r.flash - dt / 900);
+        const n = Math.ceil(W / step) + 2, cx = r.dir > 0 ? W - step * 1.2 : step * 0.2;   // bloque nuevo en el extremo
+        for (let i = 0; i < n; i++) {
+          const x = r.dir > 0 ? cx - i * step - r.off : cx + i * step + r.off, y = r.y - bs / 2;
+          if (x < -step || x > W + step) continue;
+          const isNext = i === 0, depth = 8 * r.s;
+          c.globalAlpha = r.a * (isNext ? 0.9 : Math.max(0.25, 1 - i * 0.06));
+          // cara superior y lateral (efecto 3D)
+          c.fillStyle = alpha(C.btc, isNext ? 0.10 : 0.18);
+          c.beginPath(); c.moveTo(x, y); c.lineTo(x + depth, y - depth); c.lineTo(x + bs + depth, y - depth); c.lineTo(x + bs, y); c.fill();
+          c.beginPath(); c.moveTo(x + bs, y); c.lineTo(x + bs + depth, y - depth); c.lineTo(x + bs + depth, y + bs - depth); c.lineTo(x + bs, y + bs); c.fill();
+          c.strokeStyle = alpha(C.btc, 0.7); c.lineWidth = 1.2; c.fillStyle = alpha(C.btc, isNext ? 0.06 : 0.14);
+          c.fillRect(x, y, bs, bs); c.strokeRect(x, y, bs, bs);
+          if (isNext) {   // transacciones entrando
+            const k = Math.floor(r.fill * 36);
+            for (let j = 0; j < k; j++) { c.fillStyle = alpha(j % 7 === 0 ? C.cr : j % 3 === 0 ? C.em : C.btc, 0.75); c.fillRect(x + 4 + (j % 6) * (bs - 8) / 6, y + bs - 4 - (Math.floor(j / 6) + 1) * (bs - 8) / 6, (bs - 8) / 6 - 1.5, (bs - 8) / 6 - 1.5); }
+            if (r.flash) { c.globalAlpha = r.a * r.flash; c.strokeStyle = C.btc; c.lineWidth = 3; c.strokeRect(x - 3, y - 3, bs + 6, bs + 6); }
+          } else {
+            c.fillStyle = alpha(C.tx, 0.55); c.font = `700 ${Math.round(9 * r.s + 2)}px ui-monospace,monospace`; c.textAlign = 'center';
+            c.fillText(String(r.h0 - i + 1).replace(/\B(?=(\d{3})+(?!\d))/g, '.'), x + bs / 2, y + bs / 2 + 4);
+          }
+          // enlace
+          c.globalAlpha = r.a * 0.5; c.strokeStyle = alpha(C.btc, 0.6); c.lineWidth = 1.5; c.beginPath();
+          const lx = r.dir > 0 ? x : x + bs; c.moveTo(lx, r.y); c.lineTo(lx - r.dir * gap, r.y); c.stroke();
+        }
+      });
+      c.globalAlpha = 1;
+    }
+    // --- 2. Mempool ---
+    function fxMempool(c, dt) {
+      const W = bgfx.w, H = bgfx.h, C = bgfx.col;
+      const S = bgfx.st || (bgfx.st = { drops: [], stack: 0, lift: 0, h: btcwHeight() + 1, acc: 0 });
+      const bw = Math.min(W * 0.7, 280), bx = (W - bw) / 2, by = H * 0.62, bh = 110, cell = 10, cols = Math.floor(bw / cell), cap = cols * Math.floor(bh / cell);
+      S.acc += dt; while (S.acc > 70) { S.acc -= 70; S.drops.push({ x: rnd(0, W), y: -10, v: rnd(0.05, 0.14), s: rnd(3, 7), c: Math.random() < 0.2 ? C.cr : Math.random() < 0.5 ? C.em : C.btc }); }
+      S.drops.forEach(d => { d.y += d.v * dt; if (S.lift <= 0 && d.y > by && d.x > bx && d.x < bx + bw && Math.random() < 0.5) { d.dead = true; S.stack = Math.min(cap, S.stack + 1); } });
+      S.drops = S.drops.filter(d => !d.dead && d.y < H + 10);
+      S.drops.forEach(d => { c.fillStyle = alpha(d.c, 0.55); c.fillRect(d.x, d.y, d.s, d.s); });
+      let oy = 0;
+      if (S.stack >= cap && S.lift <= 0) S.lift = 1;
+      if (S.lift > 0) { S.lift += dt / 1400; oy = -(S.lift - 1) * (by + bh + 40); if (S.lift > 2) { S.lift = 0; S.stack = 0; S.h++; } }
+      c.globalAlpha = S.lift > 0 ? Math.max(0, 2 - S.lift) : 1;
+      c.strokeStyle = alpha(C.btc, 0.8); c.lineWidth = 1.5; c.strokeRect(bx, by + oy, bw, bh);
+      for (let i = 0; i < S.stack; i++) { const cx = i % cols, cy = Math.floor(i / cols); c.fillStyle = alpha(i % 5 === 0 ? C.em : C.btc, 0.45); c.fillRect(bx + cx * cell + 1, by + oy + bh - (cy + 1) * cell + 1, cell - 2, cell - 2); }
+      c.fillStyle = alpha(C.tx, 0.6); c.font = '700 12px ui-monospace,monospace'; c.textAlign = 'center';
+      c.fillText((S.lift > 0 ? '✓ minado #' : 'siguiente bloque #') + String(S.h).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (S.lift > 0 ? '' : ` · ${Math.round(S.stack / cap * 100)}%`), W / 2, by + oy - 10);
+      c.globalAlpha = 1;
+    }
+    // --- 3. Red de nodos ---
+    function fxNodes(c, dt) {
+      const W = bgfx.w, H = bgfx.h, C = bgfx.col;
+      const S = bgfx.st || (bgfx.st = { n: Array.from({ length: Math.round(Math.min(46, W * H / 16000)) }, () => ({ x: rnd(0, W), y: rnd(0, H), vx: rnd(-.015, .015), vy: rnd(-.015, .015) })), p: [], rip: [], acc: 0, racc: 0 });
+      const N = S.n, R = 130;
+      N.forEach(o => { o.x += o.vx * dt; o.y += o.vy * dt; if (o.x < 0 || o.x > W) o.vx *= -1; if (o.y < 0 || o.y > H) o.vy *= -1; });
+      c.lineWidth = 1;
+      for (let i = 0; i < N.length; i++) for (let j = i + 1; j < N.length; j++) {
+        const dx = N[i].x - N[j].x, dy = N[i].y - N[j].y, d = Math.hypot(dx, dy);
+        if (d < R) { c.strokeStyle = alpha(C.tx, 0.32 * (1 - d / R)); c.beginPath(); c.moveTo(N[i].x, N[i].y); c.lineTo(N[j].x, N[j].y); c.stroke(); }
+      }
+      S.acc += dt; if (S.acc > 260) { S.acc = 0; const a = N[Math.floor(rnd(0, N.length))]; const near = N.filter(b => b !== a && Math.hypot(a.x - b.x, a.y - b.y) < R); if (near.length) S.p.push({ a, b: near[Math.floor(rnd(0, near.length))], t: 0 }); }
+      S.p.forEach(p => { p.t += dt / 900; const x = p.a.x + (p.b.x - p.a.x) * p.t, y = p.a.y + (p.b.y - p.a.y) * p.t; c.fillStyle = C.btc; c.shadowColor = C.btc; c.shadowBlur = 8; c.beginPath(); c.arc(x, y, 2.4, 0, 7); c.fill(); c.shadowBlur = 0; });
+      S.p = S.p.filter(p => p.t < 1);
+      S.racc += dt; if (S.racc > 9000) { S.racc = 0; const o = N[Math.floor(rnd(0, N.length))]; S.rip.push({ x: o.x, y: o.y, r: 0 }); }
+      S.rip.forEach(r => { r.r += dt * 0.18; c.strokeStyle = alpha(C.btc, Math.max(0, 0.5 - r.r / 900)); c.lineWidth = 2; c.beginPath(); c.arc(r.x, r.y, r.r, 0, 7); c.stroke(); });
+      S.rip = S.rip.filter(r => r.r < 450);
+      N.forEach(o => { c.fillStyle = alpha(C.btc, 0.75); c.beginPath(); c.arc(o.x, o.y, 2.6, 0, 7); c.fill(); });
+    }
+    // --- 4. Lluvia de hashes ---
+    function fxHash(c, dt) {
+      const W = bgfx.w, H = bgfx.h, C = bgfx.col, fs = 13;
+      const S = bgfx.st || (bgfx.st = { cols: Array.from({ length: Math.ceil(W / fs) }, () => ({ y: rnd(-H, 0), v: rnd(0.03, 0.09), win: false, len: Math.floor(rnd(8, 22)) })) });
+      c.font = `${fs}px ui-monospace,monospace`; c.textAlign = 'left';
+      const hex = '0123456789abcdef';
+      S.cols.forEach((k, i) => {
+        k.y += k.v * dt;
+        if (k.y - k.len * fs > H) { k.y = rnd(-200, 0); k.win = Math.random() < 0.04; k.len = Math.floor(rnd(8, 22)); }
+        for (let j = 0; j < k.len; j++) {
+          const y = k.y - j * fs; if (y < -fs || y > H + fs) continue;
+          const ch = k.win ? (j < 8 ? '0' : hex[(i * 7 + j * 13 + Math.floor(bgfx.t / 140)) % 16]) : hex[(i * 31 + j * 17 + Math.floor(bgfx.t / 120)) % 16];
+          c.fillStyle = k.win ? alpha(C.btc, j === 0 ? 1 : 0.85 - j / k.len * 0.6) : alpha(C.em, (j === 0 ? 0.85 : 0.5) * (1 - j / k.len));
+          c.fillText(ch, i * fs, y);
+        }
+      });
+    }
+    // --- 5. Ondas de precio ---
+    function fxWaves(c, dt) {
+      const W = bgfx.w, H = bgfx.h, C = bgfx.col;
+      const ch = (marketCache.bitcoin && Number(marketCache.bitcoin.price_change_percentage_24h)) || 0;
+      const col = ch >= 0 ? C.em : C.cr, amp = 18 + Math.min(40, Math.abs(ch) * 8), sp = 0.00025 + Math.min(0.0006, Math.abs(ch) * 0.00008);
+      for (let k = 0; k < 4; k++) {
+        const base = H * (0.25 + k * 0.17);
+        c.strokeStyle = alpha(k === 1 ? C.btc : col, 0.75 - k * 0.1); c.lineWidth = 3 - k * 0.5; c.beginPath();
+        for (let x = 0; x <= W; x += 8) {
+          const y = base + Math.sin(x * 0.012 + bgfx.t * sp * (1 + k * 0.3) + k) * amp * (1 - k * 0.15) + Math.sin(x * 0.031 - bgfx.t * sp * 1.7) * amp * 0.3;
+          x ? c.lineTo(x, y) : c.moveTo(x, y);
+        }
+        c.stroke();
+      }
+      c.fillStyle = alpha(col, 0.55); c.font = '700 11px ui-monospace,monospace'; c.textAlign = 'right';
+      c.fillText(`BTC 24h ${ch >= 0 ? '+' : ''}${ch.toFixed(2)}%`, W - 12, H * 0.2);
+    }
+    const BGFX_DRAW = { blocks: fxBlocks, mempool: fxMempool, nodes: fxNodes, hash: fxHash, waves: fxWaves };
+    function bgfxLoop(ts) {
+      bgfx.raf = 0;
+      if (bgfx.mode === 'none' || document.hidden) return;
+      const dt = Math.min(100, ts - (bgfx.last || ts));
+      if (dt < 31 && bgfx.last) { bgfx.raf = requestAnimationFrame(bgfxLoop); return; }   // ~30 fps
+      bgfx.last = ts; bgfx.t += dt;
+      // bloque real nuevo (mempool.space) → confirmación inmediata en «Cadena»
+      const h = btcwFresh() ? btcw.h : 0;
+      if (h && bgfx.lastH && h > bgfx.lastH && bgfx.st && bgfx.st.rows) bgfx.st.rows.forEach(r => { if (r.slide <= 0) r.fill = 1; });
+      if (h) bgfx.lastH = h;
+      const c = bgfx.ctx; c.clearRect(0, 0, bgfx.w, bgfx.h);
+      try { BGFX_DRAW[bgfx.mode](c, dt); } catch (e) { console.error(e); }
+      bgfx.raf = requestAnimationFrame(bgfxLoop);
+    }
+    function bgfxStart() {
+      document.documentElement.classList.toggle('bgfx-on', bgfx.mode !== 'none');
+      if (bgfx.mode === 'none') { if (bgfx.cv) bgfx.cv.style.display = 'none'; return; }
+      if (!bgfx.cv) {
+        bgfx.cv = document.createElement('canvas'); bgfx.cv.id = 'bgFx';
+        bgfx.cv.setAttribute('aria-hidden', 'true');
+        bgfx.cv.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:-1;pointer-events:none;';
+        document.body.prepend(bgfx.cv); bgfx.ctx = bgfx.cv.getContext('2d');
+        addEventListener('resize', bgfxResize);
+        new MutationObserver(bgfxColors).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-skin'] });
+      }
+      bgfx.cv.style.display = ''; bgfxResize(); bgfxColors(); bgfx.st = null; bgfx.last = 0;
+      if (!bgfx.raf) bgfx.raf = requestAnimationFrame(bgfxLoop);
+    }
+    function setBgfx(k) {
+      bgfx.mode = k; try { localStorage.setItem(BGFX_KEY, k); } catch (e) {}
+      bgfxStart(); const m = BGFX_MODES.find(x => x.k === k); toast(m.ico + ' ' + m.n, '🎞️');
+    }
+    window.setBgfx = setBgfx;
+    function openBgfxPicker() {
+      openModal({ badge: 'Fondo animado', title: '¿Qué fondo quieres?',
+        body: `<div class="xs muted mb-2">Va detrás de las tarjetas, a 30 fps y se para sola en segundo plano.${matchMedia('(prefers-reduced-motion: reduce)').matches ? ' Tu móvil tiene activado «reducir movimiento».' : ''}</div><div class="pick-list">${BGFX_MODES.map(m =>
+          `<button class="${m.k === bgfx.mode ? 'on' : ''}" onclick="setBgfx('${m.k}');closeModal()"><span class="pk-ico">${m.ico}</span><span><b>${m.n}</b><small>${m.d}</small></span></button>`).join('')}</div>` });
+    }
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && bgfx.mode !== 'none' && !bgfx.raf) { bgfx.last = 0; bgfx.raf = requestAnimationFrame(bgfxLoop); } });
+    bgfxStart();
 
     function renderAll() {
       updateBackupReminderUI();
