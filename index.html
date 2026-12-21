@@ -2,7 +2,7 @@
 <html lang="es" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#08090c" />
   <title>Investor OS · Bitcoiner Pro</title>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -518,7 +518,7 @@
     /* Top Ticker */
     .ticker-bar {
       background: var(--surface-inner); border-bottom: 1px solid var(--glass-border);
-      padding: 0.4rem 0; font-size: 0.74rem;
+      padding: 0.4rem 0; font-size: 0.75rem;
     }
     .ticker-scroll {
       display: flex; align-items: center; gap: 0.45rem;
@@ -569,7 +569,7 @@
       display: inline-flex; align-items: center; gap: 0.45rem;
       background: var(--surface-inner); border: 1px solid var(--glass-border);
       padding: 0.32rem 0.68rem 0.32rem 0.42rem; border-radius: 999px;
-      font-size: 0.74rem; font-weight: 700; color: var(--text-primary);
+      font-size: 0.75rem; font-weight: 700; color: var(--text-primary);
       cursor: pointer; user-select: none; height: 38px;
     }
     .ios-switch {
@@ -621,7 +621,7 @@
     .b-nav-btn {
       flex: 1; max-width: 110px;
       background: transparent; border: 1px solid transparent; border-radius: 12px;
-      color: #94a3b8; font-size: 0.68rem; font-weight: 600;
+      color: #94a3b8; font-size: 0.7rem; font-weight: 600;
       padding: 6px 4px; cursor: pointer;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       gap: 4px; transition: all 0.2s ease; font-family: inherit;
@@ -741,14 +741,14 @@
 
     /* Typography */
     .kpi-label {
-      font-size: 0.68rem; font-weight: 700; text-transform: uppercase;
+      font-size: 0.7rem; font-weight: 700; text-transform: uppercase;
       letter-spacing: 0.05em; color: var(--text-secondary); margin-bottom: 0.25rem;
     }
     .kpi-val { font-size: 1.35rem; font-weight: 800; line-height: 1.15; letter-spacing: -0.02em; }
     @media (min-width: 768px) { .kpi-val { font-size: 1.58rem; } }
-    .kpi-sub { font-size: 0.72rem; color: var(--text-secondary); margin-top: 0.25rem; }
+    .kpi-sub { font-size: 0.75rem; color: var(--text-secondary); margin-top: 0.25rem; }
     .small { font-size: 0.78rem; }
-    .xs { font-size: 0.7rem; }
+    .xs { font-size: 0.75rem; }
     .muted { color: var(--text-secondary); }
     .bold { font-weight: 700; }
     .c-btc { color: var(--btc); }
@@ -762,7 +762,7 @@
     .badge {
       display: inline-flex; align-items: center; gap: 0.25rem;
       padding: 0.2rem 0.55rem; border-radius: 999px;
-      font-size: 0.68rem; font-weight: 700; white-space: nowrap;
+      font-size: 0.7rem; font-weight: 700; white-space: nowrap;
     }
     .b-btc { background: var(--btc-soft); color: var(--btc); }
     .b-green { background: var(--emerald-soft); color: var(--emerald); }
@@ -779,7 +779,7 @@
     }
     .btn:active { transform: scale(0.97); }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .btn-sm { padding: 0.36rem 0.65rem; font-size: 0.74rem; }
+    .btn-sm { padding: 0.36rem 0.65rem; font-size: 0.75rem; }
     .btn-btc {
       background: linear-gradient(135deg, #E8E32B, #C9C21A); color: #08090c;
       box-shadow: 0 4px 14px rgba(232, 227, 43, 0.26);
@@ -883,7 +883,7 @@
     .table-wrap { width: 100%; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
     table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
     th {
-      text-align: left; font-size: 0.67rem; text-transform: uppercase;
+      text-align: left; font-size: 0.7rem; text-transform: uppercase;
       letter-spacing: 0.04em; color: var(--text-secondary); font-weight: 700;
       padding: 0.55rem 0.5rem; border-bottom: 1px solid var(--glass-border); white-space: nowrap;
     }
@@ -1013,7 +1013,7 @@
     }
     .period-tab-btn {
       border: none; background: transparent; color: var(--text-secondary);
-      font-size: 0.74rem; font-weight: 700; padding: 0.42rem 0.25rem;
+      font-size: 0.75rem; font-weight: 700; padding: 0.42rem 0.25rem;
       border-radius: 9px; cursor: pointer; transition: all 0.2s;
       font-family: inherit; text-align: center; white-space: nowrap;
     }
@@ -1139,7 +1139,7 @@
     }
     .b-nav-btn {
       max-width: none; border-radius: 26px; padding: 8px 4px 7px;
-      color: var(--text-secondary); font-size: 0.66rem;
+      color: var(--text-secondary); font-size: 0.7rem;
     }
     .b-nav-btn.active {
       background: var(--pill-on-bg); border: 1px solid var(--pill-on-ring);
@@ -1299,7 +1299,7 @@
     }
     .nav-dock.open .mf-item { opacity: 1; transform: translate(var(--tx), var(--ty)) scale(1); pointer-events: auto; transition-delay: calc(var(--i) * 50ms); }
     .mf-item svg { width: 21px; height: 21px; }
-    .mf-item .lbl { font-size: 0.56rem; font-weight: 800; letter-spacing: 0.01em; line-height: 1; }
+    .mf-item .lbl { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.01em; line-height: 1; }
     .mf-item:active { filter: brightness(1.1); }
 
 
@@ -1320,14 +1320,14 @@
     .rk-row.liq { border-color: var(--crimson); box-shadow: 0 0 0 1px var(--crimson) inset; }
     .rk-head { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
     .rk-head .t { font-weight: 800; font-size: 0.86rem; }
-    .rk-head .s { font-size: 0.7rem; color: var(--text-secondary); margin-top: 2px; }
-    .rk-kv { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 0.72rem; color: var(--text-secondary); margin-top: 6px; }
+    .rk-head .s { font-size: 0.75rem; color: var(--text-secondary); margin-top: 2px; }
+    .rk-kv { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 0.75rem; color: var(--text-secondary); margin-top: 6px; }
     .rk-kv b { color: var(--text-primary, inherit); font-variant-numeric: tabular-nums; }
     .rk-scale { position: relative; height: 10px; border-radius: 6px; margin: 10px 0 4px;
       background: color-mix(in srgb, var(--crimson) 22%, transparent); overflow: visible; }
     .rk-scale .safe { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 6px; background: color-mix(in srgb, var(--emerald) 70%, transparent); }
     .rk-scale .mk { position: absolute; top: -5px; bottom: -5px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--btc); box-shadow: 0 0 0 2px rgba(0,0,0,.35); transition: left .15s ease; }
-    .rk-scale-lbl { display: flex; justify-content: space-between; font-size: 0.64rem; color: var(--text-muted); }
+    .rk-scale-lbl { display: flex; justify-content: space-between; font-size: 0.7rem; color: var(--text-muted); }
     .rk-tok { display: grid; grid-template-columns: 54px minmax(0, 1fr) 52px; gap: 8px; align-items: center; font-size: 0.75rem; }
     .rk-tok + .rk-tok { margin-top: 4px; }
     .rk-tok input { width: 100%; accent-color: var(--crimson); height: 30px; }
@@ -1349,13 +1349,13 @@
     .ac-row + .ac-row { margin-top: 8px; }
     .ac-row .sym { font-weight: 900; font-size: 0.95rem; }
     .ac-row .q { font-size: 0.78rem; font-variant-numeric: tabular-nums; }
-    .ac-row .sub { font-size: 0.68rem; color: var(--text-secondary); margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .ac-row .sub { font-size: 0.75rem; color: var(--text-secondary); margin-top: 2px; font-variant-numeric: tabular-nums; }
     .ac-row .v { font-weight: 800; font-size: 0.92rem; font-variant-numeric: tabular-nums; }
     .ac-tgt { cursor: pointer; border: none; background: none; padding: 0; text-align: left; font: inherit; color: inherit; width: 100%; min-height: 44px; }
     .ac-tgt .bar { position: relative; height: 7px; border-radius: 5px; background: color-mix(in srgb, var(--btc) 16%, transparent); margin: 5px 0 3px; overflow: hidden; }
     .ac-tgt .bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; background: var(--btc); }
     .ac-up { color: var(--emerald); } .ac-down { color: var(--crimson); }
-    .tg-row { display:flex; justify-content:space-between; align-items:baseline; gap:4px; font-size:.72rem; min-width:0; white-space:nowrap; line-height:1.55; }
+    .tg-row { display:flex; justify-content:space-between; align-items:baseline; gap:4px; font-size:.75rem; min-width:0; white-space:nowrap; line-height:1.55; }
     .tg-row > span:first-child { min-width:0; overflow:hidden; text-overflow:ellipsis; }
     .tg-row .tg-v { flex-shrink:0; font-weight:800; font-size:.8rem; font-variant-numeric:tabular-nums; }
     .tg-row.tg-tot { border-top:1px solid var(--glass-border); margin-top:4px; padding-top:4px; }
@@ -1377,7 +1377,7 @@
     .aw-head > div:first-child { font-size: 0.88rem; min-width: 0; }
     .aw-num { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; justify-content: flex-end; font-variant-numeric: tabular-nums; font-size: 0.84rem; }
     .aw-arrow { color: var(--text-muted); }
-    .aw-sec { font-size: 0.66rem; font-weight: 800; color: var(--text-secondary); margin: 0.7rem 0 0.2rem; }
+    .aw-sec { font-size: 0.7rem; font-weight: 800; color: var(--text-secondary); margin: 0.7rem 0 0.2rem; }
     .aw-line { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 0.4rem 0; border-top: 1px solid var(--glass-border); font-size: 0.8rem; }
     .aw-line > div:first-child { min-width: 0; }
     .aw-chip { font-size: 0.7rem; font-weight: 700; padding: 0.2rem 0.55rem; border-radius: 999px; background: color-mix(in srgb, var(--btc) 12%, transparent); }
@@ -1392,7 +1392,7 @@
     .cy-track { position: relative; height: 12px; border-radius: 7px; margin: 30px 0 6px; background: var(--surface-inner); border: 1px solid var(--glass-border); }
     .cy-band { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--btc) 28%, transparent); border-radius: 6px; }
     .cy-mk { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--text-secondary); }
-    .cy-mk span { position: absolute; bottom: calc(100% + 3px); left: 50%; transform: translateX(-50%); font-size: 0.64rem; font-weight: 800; white-space: nowrap; color: var(--text-secondary); }
+    .cy-mk span { position: absolute; bottom: calc(100% + 3px); left: 50%; transform: translateX(-50%); font-size: 0.7rem; font-weight: 800; white-space: nowrap; color: var(--text-secondary); }
     .cy-mk.now { background: var(--btc); } .cy-mk.now span { color: var(--btc); }
     .cy-mk.ath { background: var(--emerald); } .cy-mk.ath span { color: var(--emerald); }
     .cy-row { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 2fr); gap: 12px; align-items: center; padding: 0.6rem 0; border-top: 1px solid var(--glass-border); }
@@ -1403,7 +1403,7 @@
     [data-theme="light"] .rk-alert.hit { color: #6b6608; }
     .rk-alert.buy { background: color-mix(in srgb, #3b82f6 16%, transparent); color: #60a5fa; }
     [data-theme="light"] .rk-alert.buy { color: #1d4ed8; }
-    .rk-fix { margin-top: 6px; padding: 0.45rem 0.6rem; border-radius: 10px; font-size: 0.72rem; background: color-mix(in srgb, var(--btc) 12%, transparent); }
+    .rk-fix { margin-top: 6px; padding: 0.45rem 0.6rem; border-radius: 10px; font-size: 0.75rem; background: color-mix(in srgb, var(--btc) 12%, transparent); }
     .rk-fix b { color: var(--btc); }
     [data-theme="light"] .rk-fix b { color: #6b6608; }
     .sp-row { display: grid; grid-template-columns: 22px minmax(0, 0.7fr) minmax(0, 1fr) minmax(0, 1.1fr) auto 36px; gap: 8px; align-items: end;
@@ -1424,7 +1424,7 @@
     }
     .ac-tgt .bar b { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--text-secondary); opacity: .8; }
     .ac-tgt .bar b.hit { background: var(--emerald); opacity: 1; }
-    .ac-note { grid-column: 1 / -1; font-size: 0.72rem; font-weight: 700; color: var(--btc); }
+    .ac-note { grid-column: 1 / -1; font-size: 0.75rem; font-weight: 700; color: var(--btc); }
     .ac-note.buy { color: #60a5fa; }
 
     /* Iconos de línea (sustituyen a los emojis) */
@@ -1474,7 +1474,7 @@
     .grid > .glass-card.cc-closed { align-self:start; }
     .cc-bar .cc-m { margin-left:auto; display:none; align-items:baseline; gap:.45rem; letter-spacing:0; text-transform:none; font-size:.8rem; white-space:nowrap; }
     .cc-bar .cc-m b { color:var(--text-primary); font-weight:800; }
-    .cc-bar .cc-m i { font-style:normal; font-weight:700; font-size:.72rem; color:var(--text-muted); }
+    .cc-bar .cc-m i { font-style:normal; font-weight:700; font-size:.75rem; color:var(--text-muted); }
     .cc-bar .cc-m i.c-emerald { color:var(--emerald); } .cc-bar .cc-m i.c-crimson { color:var(--crimson); }
     .glass-card.cc-closed > .cc-bar .cc-m { display:inline-flex; }
     .cc-bar .cc-t { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -1498,6 +1498,36 @@
     .glass-card.cc-anim > :not(.cc-bar) { animation:ccIn .32s cubic-bezier(.2,.8,.2,1); }
     @keyframes ccIn { from { opacity:0; transform:translateY(-6px); } to { opacity:1; transform:none; } }
     .cc-bar:focus-visible, .pg-chip:focus-visible { outline:2px solid var(--btc); outline-offset:3px; border-radius:8px; }
+
+    /* ===== Ronda 2 · F3/F12: objetivos táctiles ≥ 44 px sin cambiar el aspecto ===== */
+    /* La barra crece a 44 px y recupera su hueco con márgenes negativos: misma altura visual. */
+    .cc-bar { min-height:44px; padding:0; margin:-14px 0 calc(.75rem - 14px); }
+    .glass-card.cc-closed > .cc-bar { margin:-14px 0; }
+    .hdr-tools .header-sq-btn.hdr-mini { width:36px; height:36px; flex:0 0 auto; }
+    .hdr-tools .header-sq-btn.hdr-mini::before { content:""; position:absolute; inset:-5px; border-radius:50%; }
+    .hdr-pop { gap:8px; }
+    /* Con zoom activo, iOS amplía la página al enfocar campos < 16 px: se evita en táctil. */
+    @media (hover:none) and (pointer:coarse) { .input, .select, .textarea { font-size:16px; } }
+
+    /* ===== Ronda 2 · F4: estado sin conexión ===== */
+    .offline-banner { display:flex; align-items:center; gap:.5rem; margin:.45rem 0 .1rem; padding:.45rem .75rem; border-radius:12px;
+      font-size:.78rem; color:var(--text-primary); background:color-mix(in srgb, var(--amber) 14%, transparent);
+      border:1px solid color-mix(in srgb, var(--amber) 45%, transparent); }
+    .offline-banner[hidden] { display:none; }
+    .offline-banner svg { flex:0 0 auto; width:16px; height:16px; color:var(--amber); }
+    .offline-banner b { color:var(--amber); font-weight:800; }
+    html.is-offline .ticker-chip { opacity:.5; filter:grayscale(.7); transition:opacity .3s, filter .3s; }
+    .ticker-age { display:inline-flex; align-items:center; padding:.2rem .55rem; border-radius:999px; white-space:nowrap; font-weight:700;
+      color:var(--amber); border:1px solid color-mix(in srgb, var(--amber) 45%, transparent); }
+
+    /* ===== Ronda 2 · F1: estado vacío ===== */
+    #sec-resumen.is-empty > :not(#emptyStateCard) { display:none !important; }
+    .empty-card { display:flex; flex-direction:column; align-items:flex-start; gap:.6rem; padding:1.5rem 1.25rem; }
+    .empty-ico { width:32px; height:32px; color:var(--btc); }
+    .empty-title { font-size:1.15rem; font-weight:800; line-height:1.25; text-wrap:balance; }
+    .empty-text { font-size:.88rem; line-height:1.5; color:var(--text-secondary); max-width:42ch; }
+    .empty-actions { display:flex; flex-wrap:wrap; gap:.6rem; margin-top:.4rem; width:100%; }
+    .empty-actions .btn { min-height:44px; padding:.6rem 1.1rem; font-size:.88rem; flex:1 1 auto; }
   
     /* ===== Cabecera compacta + widget bitcoiner ===== */
     .glass-header > .container { overflow:visible; }
@@ -1509,7 +1539,7 @@
     .hdr-row .btc-emblem { width:32px; height:32px; font-size:1.05rem; }
     .hdr-title { min-width:0; flex-shrink:0; }
     .hdr-name { font-size:.84rem; line-height:1.15; white-space:nowrap; }
-    #lastUpdateText { white-space:nowrap; font-size:.64rem; }
+    #lastUpdateText { white-space:nowrap; font-size:.75rem; }
     #lastUpdateText .lu-word { display:none; }
     .hdr-tools { position:relative; display:flex; align-items:center; gap:4px; flex-shrink:0; }
     .header-sq-btn.hdr-mini { width:30px; height:30px; border-radius:50%; position:relative; padding:0; }
@@ -1522,7 +1552,7 @@
     .hdr-pop.open { opacity:1; transform:none; pointer-events:auto; }
     .hdr-live input { position:absolute; opacity:0; width:0; height:0; }
     .hdr-live { cursor:pointer; }
-    .hdr-live-lbl { position:absolute; bottom:-3px; right:-4px; font-size:8px; font-weight:800; line-height:1; padding:1px 3px; border-radius:6px; background:var(--surface-inner); border:1px solid var(--glass-border); color:var(--text-secondary); }
+    .hdr-live-lbl { position:absolute; bottom:-3px; right:-4px; font-size:11px; font-weight:800; line-height:1; padding:1px 3px; border-radius:6px; background:var(--surface-inner); border:1px solid var(--glass-border); color:var(--text-secondary); }
     .hdr-live:has(input:checked) { color:var(--emerald); border-color:var(--emerald); }
     .hdr-live:has(input:checked) .hdr-live-lbl { color:var(--emerald); }
     #btnRefresh.spin svg { animation:hdrspin .8s linear infinite; }
@@ -1534,7 +1564,7 @@
     .btcw-ico { font-size:1rem; flex-shrink:0; color:var(--btc); line-height:1; }
     .btcw-main { min-width:0; flex:1; display:flex; flex-direction:column; justify-content:center; }
     .btcw-top { font-size:.78rem; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.15; font-variant-numeric:tabular-nums; }
-    .btcw-sub { font-size:.6rem; color:var(--text-secondary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.2; }
+    .btcw-sub { font-size:.7rem; color:var(--text-secondary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.2; }
     .btcw-bar { position:absolute; left:0; bottom:0; height:2px; background:var(--btc); transition:width .6s; }
     .btcw-clock { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:1.02rem; letter-spacing:.04em; font-weight:800; }
     .btcw-digit { display:inline-block; min-width:.62em; text-align:center; padding:0 1px; margin:0 1px; border-radius:3px; background:rgba(0,0,0,.28); color:var(--btc); }
@@ -1555,7 +1585,7 @@
     .pick-list button.on { border-color:var(--btc); box-shadow:0 0 0 1px var(--btc) inset; }
     .pick-list .pk-ico { width:26px; text-align:center; font-size:1.1rem; }
     .pick-list .pk-sw { width:34px; height:22px; border-radius:7px; flex-shrink:0; border:1px solid var(--glass-border); }
-    .pick-list small { display:block; color:var(--text-secondary); font-size:.72rem; }
+    .pick-list small { display:block; color:var(--text-secondary); font-size:.75rem; }
     @media (max-width:380px) { .hdr-name .c-btc { display:none; } .btcw { padding:0 7px; gap:6px; } }
   </style>
 <style id="skin-mempool">
@@ -1643,7 +1673,7 @@ html[data-skin="ledger"][data-theme="light"] {--bg-base:#f2f2f0; --glass-bg:#fff
   --emerald:#1d7f45; --crimson:#c0392b; --amber:#8a6100; --clay-grad:linear-gradient(#151515,#151515); --clay-ink:#f2f2f0; --pill-on-bg:#151515; --pill-on-ring:#151515; --pill-on-ink:#f2f2f0; --menu-surface:#fff; --menu-border:#cfcfcb; --chart-grid:rgba(21,21,21,.07); --chart-tick:#55575b;}
 html[data-skin="ledger"] body::before {background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='48' viewBox='0 0 56 48'%3E%3Cpath d='M14 0l14 8v16l-14 8L0 24V8z M42 24l14 8v16l-14 8-14-8V32z' fill='none' stroke='%23888' stroke-opacity='.12'/%3E%3C/svg%3E");}
 html[data-skin="ledger"] .kpi-val, html[data-skin="ledger"] .kpi-sub, html[data-skin="ledger"] .xs.muted {font-variant-numeric: tabular-nums;}
-html[data-skin="ledger"] .kpi-label {font-family: 'SFMono-Regular', Menlo, Consolas, monospace; text-transform: uppercase; letter-spacing: .08em; font-size: .62rem;}
+html[data-skin="ledger"] .kpi-label {font-family: 'SFMono-Regular', Menlo, Consolas, monospace; text-transform: uppercase; letter-spacing: .08em; font-size: .7rem;}
 html[data-skin="ledger"] .glass-card, html[data-skin="ledger"] .wallet-header-card {background-image:none; border:1px solid var(--glass-border); border-radius:8px; box-shadow:none;}
 html[data-skin="ledger"] .glass-card + .glass-card {position:relative;}
 html[data-skin="ledger"] .glass-card.featured {border:1px dashed var(--btc-border);}
@@ -1862,6 +1892,10 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
           </div>
         </div>
       </div>
+      <div class="offline-banner" id="offlineBanner" role="status" aria-live="polite" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2l20 20"/><path d="M8.5 16.5a5 5 0 0 1 7 0"/><path d="M5 12.9a10 10 0 0 1 5.2-2.8"/><path d="M19 12.9a10 10 0 0 0-2.3-1.7"/><path d="M2 8.8a15 15 0 0 1 4.2-2.6"/><path d="M22 8.8a15 15 0 0 0-11.3-3.8"/><path d="M12 20h.01"/></svg>
+        <span><b>Sin conexión</b> · <span id="offlineAge">precio guardado</span></span>
+      </div>
     </div>
   </header>
 
@@ -1872,6 +1906,15 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
     <!-- TAB 1: RESUMEN                                                        -->
     <!-- ===================================================================== -->
     <section id="sec-resumen" class="app-section">
+      <div class="glass-card featured empty-card mb-3 hidden" id="emptyStateCard" role="region" aria-labelledby="emptyStateTitle">
+        <svg class="empty-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12V8H6a2 2 0 0 1 0-4h12v4"/><path d="M4 6v12a2 2 0 0 0 2 2h14v-4"/><path d="M18 12a2 2 0 0 0 0 4h4v-4z"/></svg>
+        <h2 class="empty-title" id="emptyStateTitle">Tu cartera está vacía</h2>
+        <p class="empty-text">Añade tu primer token para ver patrimonio, ROI y riesgo, o restaura una copia de seguridad si ya usabas Investor OS.</p>
+        <div class="empty-actions">
+          <button type="button" class="btn btn-btc" onclick="openAddTokenModal()">Añadir primer token</button>
+          <button type="button" class="btn btn-glass" onclick="startImportBackup()">Restaurar backup</button>
+        </div>
+      </div>
       <div class="grid grid-4 mb-3">
         <div class="glass-card featured">
           <div class="kpi-label">Crypto Neto Total</div>
@@ -2379,7 +2422,9 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
     <!-- TAB 5: BITÁCORA, RECORDATORIO BACKUP & ANIMACIONES                    -->
     <!-- ===================================================================== -->
     <section id="sec-bitacora" class="app-section hidden">
-      <div class="glass-card featured mb-3 hidden" id="fxTestCard" aria-hidden="true">
+      <!-- Demo de animaciones: solo en desarrollo (?dev=1 o localStorage investor_os_dev=1) -->
+      <template id="fxTestTpl">
+      <div class="glass-card featured mb-3" id="fxTestCard">
         <div class="flex justify-between items-center mb-2">
           <div>
             <span class="badge b-btc mb-1">Motor Visual 120Hz</span>
@@ -2396,6 +2441,7 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
           <button class="btn btn-emerald btn-sm" onclick="triggerGoalBanner('Logro Desbloqueado', '¡Hito alcanzado en Investor OS v5.0!')">🏆 Meta</button>
         </div>
       </div>
+      </template>
 
       <!-- Centro de Copias de Seguridad + Status Pill -->
       <div class="glass-card mb-3">
@@ -3189,8 +3235,35 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
       if (!el) return;
       if (ok === null) el.textContent = 'Actualizando…';
       else if (ok) el.innerHTML = '<span class="lu-word">Actualizado: </span>↻ ' + new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
-      else el.textContent = '🟡 Sin conexión';
+      else el.textContent = (typeof isOffline !== 'undefined' && isOffline) ? 'Sin conexión' : 'Sin actualizar';
     }
+
+    // ---------- Estado sin conexión ----------
+    function lastPriceAt() {
+      return Math.max(lastFetchOkAt || 0, Number(localStorage.getItem('investor_os_last_price_at')) || 0);
+    }
+    function priceAgeText() {
+      const t = lastPriceAt();
+      if (!t) return Object.keys(marketCache || {}).length ? 'precio guardado' : 'sin precios guardados';
+      const min = Math.max(0, Math.round((Date.now() - t) / 60000));
+      const ago = min < 1 ? 'hace un momento' : min < 60 ? `hace ${min} min` : min < 48 * 60 ? `hace ${Math.round(min / 60)} h` : `hace ${Math.round(min / 1440)} d`;
+      return 'precio guardado · ' + ago;
+    }
+    let isOffline = !navigator.onLine;
+    function setOffline(off) {
+      isOffline = !!off;
+      document.documentElement.classList.toggle('is-offline', isOffline);
+      const bn = document.getElementById('offlineBanner');
+      if (bn) bn.hidden = !isOffline;
+      const ag = document.getElementById('offlineAge');
+      if (ag) ag.textContent = priceAgeText();
+      if (isOffline) updateTimestamp(false);
+      try { renderTopTicker(); } catch (e) {}
+    }
+    window.addEventListener('offline', () => setOffline(true));
+    window.addEventListener('online', () => { setOffline(false); fetchCoinGeckoMarkets(null, false); });
+    setInterval(() => { if (isOffline) setOffline(true); }, 60000);
+    if (isOffline) setTimeout(() => setOffline(true), 0);
 
     let lastFetchOkAt = 0;
     async function fetchCoinGeckoMarkets(idsArray = null, showToast = false) {
@@ -3207,6 +3280,7 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
             saveCgCache();
           }
           fetchOk = true; lastFetchOkAt = Date.now();
+          if (isOffline) setOffline(false);
           try { localStorage.setItem('investor_os_last_price_at', String(lastFetchOkAt)); } catch (e) {}
           fetchCycleData(showToast);
           if (showToast) toast('Métricas CoinGecko actualizadas', '⚡');
@@ -3214,6 +3288,7 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
           toast('CoinGecko no responde (' + res.status + '). Usando precios guardados', '🟡');
         }
       } catch (e) {
+        if (!navigator.onLine) setOffline(true);
         if (showToast) toast('Sin conexión: usando precios guardados', '🟡');
       }
       updateTimestamp(fetchOk);
@@ -3224,7 +3299,8 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
 
     function renderTopTicker() {
       const ids = getTrackedCgIds();
-      document.getElementById('topTicker').innerHTML = ids.map(id => {
+      const age = isOffline ? `<span class="ticker-age" title="Sin conexión">${escapeHtml(priceAgeText())}</span>` : '';
+      document.getElementById('topTicker').innerHTML = age + ids.map(id => {
         const c = marketCache[id];
         if (!c) return '';
         const ch = Number(c.price_change_percentage_24h) || 0;
@@ -3232,7 +3308,7 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
         return `<span class="ticker-chip" onclick="openCoinMetricsModal('${c.id}')">
           ${tokIco(c, 14)}<strong class="c-btc">${String(c.symbol).toUpperCase()}</strong>
           <span>${fmtUSD(c.current_price)}</span>
-          <span style="color:${col};font-size:0.68rem;">${fmtPct(ch)}</span>
+          <span style="color:${col};font-size:0.75rem;">${fmtPct(ch)}</span>
         </span>`;
       }).join('');
     }
@@ -3677,7 +3753,17 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
       };
     }
 
+    // Cuenta sin datos: sin tokens, DeFi, perps, pools, compras ni fotos de patrimonio con valor (la foto automática a $0 no cuenta).
+    function isAccountEmpty() {
+      const fm = Object.values((state.perps && state.perps.freeMargin) || {}).some(v => Number(v) > 0);
+      return !state.spot.length && !state.defi.length && !(state.perps.positions || []).length
+        && !(state.defiStrategy.pools || []).length && !(state.buys || []).length
+        && !(state.wealthSnapshots || []).some(w => Number(w.base) || Number(w.spotPnl) || Number(w.defiPnl) || Number(w.perpsPnl)) && !fm;
+    }
     function renderResumen() {
+      const empty = isAccountEmpty();
+      document.getElementById('sec-resumen').classList.toggle('is-empty', empty);
+      document.getElementById('emptyStateCard').classList.toggle('hidden', !empty);
       const a = computeAnalytics();
       const btc = getTotalBtc();
       const btcPrice = getTokenPrice('bitcoin');
@@ -3963,7 +4049,7 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
       if (tbody) {
         tbody.innerHTML = chartPoints.slice().reverse().map(pt => `
           <tr>
-            <td class="bold">${pt.date}${pt.isLive ? ' <span class="badge b-btc" style="padding:0.1rem 0.35rem;font-size:0.6rem;">Live</span>' : ''}</td>
+            <td class="bold">${pt.date}${pt.isLive ? ' <span class="badge b-btc" style="padding:0.1rem 0.35rem;font-size:0.7rem;">Live</span>' : ''}</td>
             <td class="text-right">${dUSD(pt.base)}</td>
             <td class="text-right ${pt.spotPnl >= 0 ? 'c-emerald' : 'c-crimson'}">${dSignedUSD(pt.spotPnl)}</td>
             <td class="text-right ${pt.defiPnl >= 0 ? 'c-emerald' : 'c-crimson'}">${dSignedUSD(pt.defiPnl)}</td>
@@ -4784,7 +4870,7 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
     function apyLine(p) {
       const a = poolApy(p), r = poolRange(p);
       const paused = p.status === 'Fuera de Rango' && !(r && r.managed);
-      return `APY <strong class="${paused ? 'c-amber' : 'c-emerald'}">${a.apy.toFixed(1)}%</strong> <span class="muted" style="font-size:0.62rem;">${a.live ? '● ' : ''}${escapeHtml(a.src)}</span>${paused ? ' <span class="c-amber">· ⏸ sin generar</span>' : ''}`;
+      return `APY <strong class="${paused ? 'c-amber' : 'c-emerald'}">${a.apy.toFixed(1)}%</strong> <span class="muted" style="font-size:0.75rem;">${a.live ? '● ' : ''}${escapeHtml(a.src)}</span>${paused ? ' <span class="c-amber">· ⏸ sin generar</span>' : ''}`;
     }
 
     function calcPoolRealApr(p) {
@@ -5214,7 +5300,7 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
         rows = L.arr.filter(x => hit(x.symbol + ' ' + x.project + ' ' + (x.poolMeta || ''))).sort((a, b) => (b.tvlUsd || 0) - (a.tvlUsd || 0)).slice(0, 12)
           .map(x => ({ id: x.pool, title: `${x.symbol} · ${x.project}`, sub: `${x.chain}${x.poolMeta ? ' · ' + x.poolMeta : ''} · TVL ${fmtUSD0(x.tvlUsd || 0)}`, apy: Number(x.apy) }));
       }
-      box.innerHTML = rows.length ? rows.map(r => `<div class="glass-inner clickable pa-hit mb-1" data-id="${escapeHtml(r.id)}" onclick="pickPoolApyId('${src}','${escapeHtml(r.id)}')" style="padding:0.45rem 0.6rem;"><div class="flex justify-between gap-2"><strong class="xs">${escapeHtml(r.title)}</strong><strong class="xs c-emerald">${r.apy !== null && Number.isFinite(r.apy) ? r.apy.toFixed(1) + '%' : '—'}</strong></div><div class="xs muted" style="font-size:0.62rem;word-break:break-all;">${escapeHtml(r.sub)}</div></div>`).join('') : '<div class="xs muted">Sin resultados. Prueba con menos palabras (ej. solo «TSLA»).</div>';
+      box.innerHTML = rows.length ? rows.map(r => `<div class="glass-inner clickable pa-hit mb-1" data-id="${escapeHtml(r.id)}" onclick="pickPoolApyId('${src}','${escapeHtml(r.id)}')" style="padding:0.45rem 0.6rem;"><div class="flex justify-between gap-2"><strong class="xs">${escapeHtml(r.title)}</strong><strong class="xs c-emerald">${r.apy !== null && Number.isFinite(r.apy) ? r.apy.toFixed(1) + '%' : '—'}</strong></div><div class="xs muted" style="font-size:0.75rem;word-break:break-all;">${escapeHtml(r.sub)}</div></div>`).join('') : '<div class="xs muted">Sin resultados. Prueba con menos palabras (ej. solo «TSLA»).</div>';
     }
 
     function savePoolMeta(e, id) {
@@ -5749,7 +5835,7 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
                  <button class="btn btn-glass btn-sm" onclick="exportCopy()">📋 Copiar texto</button>
                </div>
                <div class="xs muted" style="margin-top:0.7rem;">Si «Descargar» no guarda nada en tu móvil, usa <strong>Copiar texto</strong> y pégalo en Notas, en un mensaje a ti mismo o en un correo. Se restaura luego con «Restaurar datos».</div>
-               <textarea id="exportText" class="textarea" readonly rows="5" style="margin-top:0.6rem;font-size:0.7rem;" onclick="this.select()"></textarea>`
+               <textarea id="exportText" class="textarea" readonly rows="5" style="margin-top:0.6rem;font-size:0.75rem;" onclick="this.select()"></textarea>`
       });
       document.getElementById('exportText').value = text;
     }
@@ -5827,7 +5913,7 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
         body: `<p class="small">Elige el archivo que exportaste o pega el texto que copiaste. Antes de reemplazar nada verás un resumen para confirmar.</p>
                <div style="margin-top:0.8rem;"><button class="btn btn-btc btn-sm" onclick="chooseBackupFile()">📁 Elegir archivo…</button></div>
                <div class="xs muted" style="margin-top:0.9rem;">…o pega aquí el texto copiado:</div>
-               <textarea id="importText" class="textarea" rows="5" placeholder="Pega aquí tus datos exportados" style="margin-top:0.4rem;font-size:0.7rem;"></textarea>`,
+               <textarea id="importText" class="textarea" rows="5" placeholder="Pega aquí tus datos exportados" style="margin-top:0.4rem;font-size:0.75rem;"></textarea>`,
         foot: `<button class="btn btn-glass btn-sm" onclick="closeModal()">Cancelar</button><button class="btn btn-btc btn-sm" onclick="importFromText()">Continuar</button>`
       });
     }
@@ -6606,7 +6692,7 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
         const cls = l.ltv * 100 < 35 ? 'c-emerald' : l.ltv * 100 <= 50 ? 'c-amber' : 'c-crimson';
         const liqPx = l.toks.filter(c => !isStable(c.t)).map(c => `${escapeHtml(c.t)} ${discreteMode ? '••••' : fmtUSD(c.px * (1 - Math.max(0, l.liqDrop)))}`).join(' · ');
         return `<div class="rk-row${l.liquidated ? ' liq' : ''}">
-          <div class="rk-head"><div><div class="t">${escapeHtml(d.proto)} <span class="badge b-btc" style="font-size:.62rem;">${escapeHtml(d.walletId)}</span></div>
+          <div class="rk-head"><div><div class="t">${escapeHtml(d.proto)} <span class="badge b-btc" style="font-size:.7rem;">${escapeHtml(d.walletId)}</span></div>
             <div class="s">${discreteMode ? '••••' : escapeHtml(d.asset)}${l.parsedOk ? '' : ' · colateral sin desglose de tokens'}</div></div>
             <div style="text-align:right;"><div class="bold ${cls}" style="font-size:1.05rem;">LTV ${(l.ltv * 100).toFixed(1)}%</div>
             <div class="xs ${l.liquidated ? 'c-crimson bold' : 'muted'}">${l.liquidated ? '🔴 LIQUIDADA' : 'HF ' + l.hf.toFixed(2)}</div></div></div>
@@ -6621,7 +6707,7 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
       document.getElementById('stressPerps').innerHTML = r.perps.map(x => {
         const p = x.p;
         return `<div class="rk-row${x.liquidated ? ' liq' : ''}">
-          <div class="rk-head"><div><div class="t">${escapeHtml(p.ticker)} ${escapeHtml(p.side)} ${p.leverage}x <span class="badge b-btc" style="font-size:.62rem;">${escapeHtml(p.walletId)}</span></div>
+          <div class="rk-head"><div><div class="t">${escapeHtml(p.ticker)} ${escapeHtml(p.side)} ${p.leverage}x <span class="badge b-btc" style="font-size:.7rem;">${escapeHtml(p.walletId)}</span></div>
             <div class="s">${escapeHtml(p.proto)} · entrada ${discreteMode ? '••••' : fmtUSD(p.entryPrice)} · liq. ${discreteMode ? '••••' : fmtUSD(p.liqPrice)}</div></div>
             <div style="text-align:right;"><div class="bold ${x.liquidated ? 'c-crimson' : x.st.pnl >= 0 ? 'c-emerald' : 'c-crimson'}" style="font-size:1.05rem;">${x.liquidated ? '🔴 LIQUIDADA' : dSignedUSD(x.st.pnl)}</div>
             <div class="xs muted">precio sim. ${discreteMode ? '••••' : fmtUSD(x.px)}</div></div></div>
@@ -7749,6 +7835,8 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
       }
     });
   }
+  // Secciones clave abiertas por defecto (además de la primera de cada pestaña).
+  const KEY_OPEN = new Set(['wealthCurveCard', 'stressCard', 'Comparativa de 3 Estrategias (10 Años)', 'Nueva Entrada en Bitácora']);
   function plegables(sec) {
     if (!sec || sec.dataset.ccDone) return;
     sec.dataset.ccDone = '1';
@@ -7756,7 +7844,7 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
       .filter(c => !c.classList.contains('hidden') && titleOf(c));
     cards.forEach((card, n) => {
       const title = (titleOf(card).textContent || '').replace(/\s+/g, ' ').trim();
-      foldCard(card, sec.id + ':' + (card.id || title), n, n === 0);
+      foldCard(card, sec.id + ':' + (card.id || title), n, n === 0 || KEY_OPEN.has(card.id) || KEY_OPEN.has(title));
     });
   }
   // Contenido que se regenera (Wallets): tarjetas marcadas con data-fold="clave".
@@ -7774,6 +7862,13 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
     card.classList.remove('cc-anim');
     if (open && anim && !reduced()) { void card.offsetWidth; card.classList.add('cc-anim'); setTimeout(() => card.classList.remove('cc-anim'), 400); }
   }
+
+  // Demo de animaciones: solo con ?dev=1 o localStorage investor_os_dev = '1'.
+  try {
+    const dev = /[?&]dev=1\b/.test(location.search) || localStorage.getItem('investor_os_dev') === '1';
+    const tpl = document.getElementById('fxTestTpl');
+    if (dev && tpl) tpl.replaceWith(tpl.content.cloneNode(true));
+  } catch (e) {}
 
   syncUI(typeof activeTab === 'string' ? activeTab : 'resumen');
   plegables(document.getElementById('sec-' + (typeof activeTab === 'string' ? activeTab : 'resumen')));
