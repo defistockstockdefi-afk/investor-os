@@ -181,7 +181,7 @@ Aplicados los cuatro P1 y A3–A6. T2 queda fuera por decisión del propietario.
 
 | Código | Resultado |
 |---|---|
-| R1 | Con texto al 115–200 % las cifras pasan a una columna y nunca se cortan. El menú inferior se queda en iconos (con nombre accesible) y el widget de bloque se oculta si no cabe. Se decide midiendo, así que también cubre saldos muy largos a tamaño normal. A 100 % no cambia nada. |
+| R1 | Las tarjetas de cifras se quedan en dos columnas, a petición del propietario. Con letra grande, la cifra se ajusta al ancho de su tarjeta (hasta ~22 px al 200 %), las etiquetas largas se parten con guion y la insignia «Segura» baja de línea si no cabe: nada se corta ni se parte dentro de un número. El menú inferior se queda en iconos (con nombre accesible) y el widget de bloque se oculta si no cabe. A 100 % se ve igual que antes. |
 | T1 | El tema claro (skin por defecto) usa verde `#036b4e`, rojo `#b91c1c`, ámbar `#a14a07`, amarillo `#666300` y gris `#66665b`: ≥ 4,5:1 en todas las superficies medidas. El chip activo del simulador pasa a texto blanco. axe: 0 fallos de contraste en tema claro. El tema oscuro no cambia. |
 | A1 | 75 etiquetas asociadas a su campo con `for`, más «Meta ($)» en Riesgo. axe: 0 campos sin nombre en la página y en los 23 modales. |
 | A2 | El modal tiene `role="dialog"`, `aria-modal` y título asociado. El foco entra al abrir y Tab no sale del diálogo, porque el fondo queda inerte. Al cerrar, el foco vuelve al botón de origen, y la × se llama «Cerrar». |

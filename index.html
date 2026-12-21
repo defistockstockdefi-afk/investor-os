@@ -1524,16 +1524,17 @@
     /* A2: el diálogo recibe el foco al abrirse; sin anillo para el ratón, visible con teclado */
     .modal-box:focus { outline:none; }
     .modal-box:focus-visible { outline:2px solid var(--btc); outline-offset:2px; }
-    /* R1: con texto grande las cifras nunca se cortan */
-    .kpi-val { overflow-wrap:anywhere; }
-    @media (max-width:767px) {
-      html.text-lg .grid-2, html.text-lg .grid-3, html.text-lg .grid-4 { grid-template-columns:minmax(0, 1fr); }
-    }
+    /* R1: las tarjetas de cifras se quedan en dos columnas. Con letra grande, la cifra se ajusta al ancho de su
+       tarjeta en vez de partirse o cortarse. A tamaño normal el límite (19cqi ≈ 26 px) no actúa: se ve igual que antes. */
+    .glass-card:has(> .kpi-val) { container-type:inline-size; padding-inline:min(1.1rem, 18px); }
+    .glass-card:has(> .kpi-val) > .kpi-val { font-size:min(1.55rem, 19cqi); overflow-wrap:anywhere; }
+    .glass-card:has(> .kpi-val) .kpi-sub { font-size:max(12px, min(.75rem, 11.5cqi)); overflow-wrap:anywhere; }
+    .glass-card:has(> .kpi-val) .kpi-label { hyphens:auto; }
+    .glass-card:has(> .kpi-val) > .flex { flex-wrap:wrap; gap:.3rem .5rem; }
     html.nav-compact .b-nav-btn > span:not(.nav-icon-wrap) { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); clip-path:inset(50%); white-space:nowrap; }
     html.nav-compact .b-nav-btn { min-height:48px; }
     html.hdr-compact #btcWidget { display:none; }
     html.hdr-compact .hdr-tools { margin-left:auto; }
-    html.fit-measure .kpi-val { overflow-wrap:normal; }
     .fit-probe { position:absolute; visibility:hidden; pointer-events:none; width:10rem; height:0; overflow:hidden; }
 
     /* ===== Ronda 2 · F4: estado sin conexión ===== */
@@ -7945,8 +7946,7 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
   }
 
   // ---------- Ronda 3 · R1: ajuste con texto grande ----------
-  // Mide en vez de suponer: sirve para la escala de fuente de Android, el zoom de texto y saldos muy largos.
-  //  · text-lg: las rejillas de cifras pasan a una columna si el texto ha crecido o alguna cifra no cabe.
+  // Mide en vez de suponer: sirve para la escala de fuente de Android y el zoom de texto.
   //  · nav-compact: el menú inferior se queda solo con iconos si las etiquetas no caben.
   //  · hdr-compact: el widget de bloque se oculta si queda demasiado estrecho para leerse.
   const root = document.documentElement;
@@ -7954,16 +7954,7 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
   probe.className = 'fit-probe'; probe.setAttribute('aria-hidden', 'true');
   document.body.appendChild(probe);
   function fitLayout() {
-    const rem = (probe.getBoundingClientRect().width / 10) || 16;
-    root.classList.remove('text-lg', 'nav-compact', 'hdr-compact');
-    let big = rem >= 19;
-    if (!big) {
-      root.classList.add('fit-measure');
-      big = [...document.querySelectorAll('.app-section:not(.hidden) .kpi-val')]
-        .some(e => e.getClientRects().length && e.scrollWidth > e.clientWidth + 1);
-      root.classList.remove('fit-measure');
-    }
-    root.classList.toggle('text-lg', big);
+    root.classList.remove('nav-compact', 'hdr-compact');
     const nav = document.getElementById('bottomNav'), fab = document.getElementById('menuFab');
     if (nav) {
       const nr = nav.getBoundingClientRect(), fr = fab ? fab.getBoundingClientRect() : null;
@@ -7974,15 +7965,22 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
     const w = document.getElementById('btcWidget');
     if (w) root.classList.toggle('hdr-compact', w.getBoundingClientRect().width < 112);
   }
-  let fitRaf = 0;
-  const fitSoon = () => { cancelAnimationFrame(fitRaf); fitRaf = requestAnimationFrame(fitLayout); };
+  let fitRaf = 0, fitLate = 0;
+  // Segunda medida al acabar las transiciones del menú (0,2 s): si cambia el tamaño de letra con la app abierta,
+  // la primera puede caer a mitad de la animación.
+  const fitSoon = () => {
+    cancelAnimationFrame(fitRaf); fitRaf = requestAnimationFrame(fitLayout);
+    clearTimeout(fitLate); fitLate = setTimeout(fitLayout, 350);
+  };
   window.fitLayout = fitSoon;
   if (window.ResizeObserver) new ResizeObserver(fitSoon).observe(probe);
   window.addEventListener('resize', fitSoon);
+  // Se vuelve a medir tras pintar datos y al terminar de cargar: el menú y la cabecera pueden crecer después.
   if (typeof window.renderResumen === 'function') {
     const origR = window.renderResumen;
     window.renderResumen = function () { const r = origR.apply(this, arguments); fitSoon(); return r; };
   }
+  window.addEventListener('load', fitSoon);
   if (typeof window.switchTab === 'function') {
     const origT = window.switchTab;
     window.switchTab = function () { const r = origT.apply(this, arguments); fitSoon(); return r; };
