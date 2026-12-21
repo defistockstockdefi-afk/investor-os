@@ -174,3 +174,26 @@ Todo se puede arreglar sin cambiar el aspecto actual. Los códigos siguen la con
 3. **[P1] `/impeccable harden`:** A1 (etiquetas) y A2 (modales); de paso A3, A4, A5 y A6.
 4. **[P2] `/impeccable optimize`:** P1 (autoguardado) y A7 (widget).
 5. **[P3] `/impeccable polish`:** A8, A9 y P2; T2 solo si decides cambiar el formato de las cifras.
+
+## Estado tras la Ronda 3
+
+Aplicados los cuatro P1 y A3–A6. T2 queda fuera por decisión del propietario. Verificado en Chromium móvil simulado a 390×844 con axe-core en las 5 pestañas, en tema oscuro y claro, y en las 23 ventanas modales.
+
+| Código | Resultado |
+|---|---|
+| R1 | Con texto al 115–200 % las cifras pasan a una columna y nunca se cortan. El menú inferior se queda en iconos (con nombre accesible) y el widget de bloque se oculta si no cabe. Se decide midiendo, así que también cubre saldos muy largos a tamaño normal. A 100 % no cambia nada. |
+| T1 | El tema claro (skin por defecto) usa verde `#036b4e`, rojo `#b91c1c`, ámbar `#a14a07`, amarillo `#666300` y gris `#66665b`: ≥ 4,5:1 en todas las superficies medidas. El chip activo del simulador pasa a texto blanco. axe: 0 fallos de contraste en tema claro. El tema oscuro no cambia. |
+| A1 | 75 etiquetas asociadas a su campo con `for`, más «Meta ($)» en Riesgo. axe: 0 campos sin nombre en la página y en los 23 modales. |
+| A2 | El modal tiene `role="dialog"`, `aria-modal` y título asociado. El foco entra al abrir y Tab no sale del diálogo, porque el fondo queda inerte. Al cerrar, el foco vuelve al botón de origen, y la × se llama «Cerrar». |
+| A3 | Los precios del ticker son botones: se enfocan con teclado, Enter abre las métricas y el lector lee «BTC $…, % en 24 h». Miden 24 px de alto. |
+| A4 | Los puntos de paginación salen del orden de foco y del árbol accesible; el menú inferior ofrece lo mismo. axe ya no los marca. |
+| A5 | La zona de avisos es `role="status"` con `aria-live="polite"`; los avisos de error usan `role="alert"`. |
+| A6 | `h1` «Investor OS» en la cabecera, y cada tarjeta plegable tiene su encabezado (h2/h3) con el botón dentro. Resumen pasa de 0 a 6 encabezados navegables. |
+
+**Fuera de alcance, para una próxima ronda**
+- R2 (botones de 27–30 px), A7 (rotación del widget), P1 (autoguardado) y los P3 del informe.
+- Detectados por axe, no incluidos en la lista inicial:
+  - La tabla de la curva de patrimonio desplazable sin foco (`scrollable-region-focusable`).
+  - En tema oscuro, el rojo de la píldora de wallet activa: 3,09:1.
+  - El lienzo de animaciones y el banner de logros fuera de una región (`region`, impacto moderado).
+- Los skins alternativos en tema claro (Mempool, Éter, Sol, Mint, Ledger) tienen sus propios colores y no se han medido.

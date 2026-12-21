@@ -1080,8 +1080,12 @@
       --surface-inner: rgba(30, 30, 10, 0.04);
       --text-primary: #1a1a12;
       --text-secondary: #5c5c50;
-      --text-muted: #85857a;
-      --btc: #7d7a00;
+      --text-muted: #66665b;
+      --btc: #666300;
+      /* Ronda 3 · T1: variantes oscurecidas (mismo tono) para ≥ 4,5:1 sobre superficies claras */
+      --emerald: #036b4e;
+      --crimson: #b91c1c;
+      --amber: #a14a07;
       --btc-deep: #5f5d00;
       --btc-soft: rgba(160, 155, 0, 0.13);
       --btc-border: rgba(140, 135, 0, 0.34);
@@ -1308,6 +1312,7 @@
     .rk-chip { border: 1px solid var(--glass-border); background: var(--surface-inner); color: var(--text-secondary);
       border-radius: 999px; padding: 0.42rem 0.8rem; font: inherit; font-size: 0.75rem; font-weight: 700; cursor: pointer; min-height: 36px; }
     .rk-chip.on { background: var(--btc); color: #16160a; border-color: var(--btc); }
+    [data-theme="light"] .rk-chip.on { color: #fff; } /* Ronda 3 · T1: texto claro sobre el amarillo oscurecido (6,2:1) */
     .rk-big { font-size: 2.1rem; font-weight: 900; line-height: 1; color: var(--crimson); font-variant-numeric: tabular-nums; }
     .rk-big.zero { color: var(--text-secondary); }
     .rk-slider { width: 100%; accent-color: var(--crimson); height: 32px; }
@@ -1470,13 +1475,12 @@
     .cc-bar .cc-t { flex:0 1 auto; min-width:0; }
     .cc-bar svg { flex:0 0 auto; width:15px; height:15px; transition:transform .3s cubic-bezier(.2,.8,.2,1); transform:rotate(90deg); }
     .glass-card.cc-closed { padding-top:.95rem; padding-bottom:.95rem; }
-    .glass-card.cc-closed > .cc-bar { margin:0; }
     .grid > .glass-card.cc-closed { align-self:start; }
     .cc-bar .cc-m { margin-left:auto; display:none; align-items:baseline; gap:.45rem; letter-spacing:0; text-transform:none; font-size:.8rem; white-space:nowrap; }
     .cc-bar .cc-m b { color:var(--text-primary); font-weight:800; }
     .cc-bar .cc-m i { font-style:normal; font-weight:700; font-size:.75rem; color:var(--text-muted); }
     .cc-bar .cc-m i.c-emerald { color:var(--emerald); } .cc-bar .cc-m i.c-crimson { color:var(--crimson); }
-    .glass-card.cc-closed > .cc-bar .cc-m { display:inline-flex; }
+    .glass-card.cc-closed > .cc-head .cc-m { display:inline-flex; }
     .cc-bar .cc-t { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .tk-sum { display:flex; flex-wrap:wrap; gap:.35rem .9rem; margin:-.2rem 0 .5rem; }
     .tk-row { border-top:1px solid var(--glass-border); }
@@ -1492,22 +1496,45 @@
     .tk-row.open .tk-more { grid-template-rows:1fr; opacity:1; }
     .tk-more { grid-template-columns:1fr auto; align-items:center; column-gap:.5rem; }
     .tk-row.open .tk-more { padding-bottom:.65rem; }
-    .glass-card.cc-closed > .cc-bar svg { transform:rotate(0deg); }
-    .glass-card.cc-closed > :not(.cc-bar) { display:none !important; }
+    .glass-card.cc-closed > .cc-head svg { transform:rotate(0deg); }
+    .glass-card.cc-closed > :not(.cc-head) { display:none !important; }
     .glass-card.cc-card .cc-hid { display:none !important; }
-    .glass-card.cc-anim > :not(.cc-bar) { animation:ccIn .32s cubic-bezier(.2,.8,.2,1); }
+    .glass-card.cc-anim > :not(.cc-head) { animation:ccIn .32s cubic-bezier(.2,.8,.2,1); }
     @keyframes ccIn { from { opacity:0; transform:translateY(-6px); } to { opacity:1; transform:none; } }
     .cc-bar:focus-visible, .pg-chip:focus-visible { outline:2px solid var(--btc); outline-offset:3px; border-radius:8px; }
 
     /* ===== Ronda 2 · F3/F12: objetivos táctiles ≥ 44 px sin cambiar el aspecto ===== */
     /* La barra crece a 44 px y recupera su hueco con márgenes negativos: misma altura visual. */
-    .cc-bar { min-height:44px; padding:0; margin:-14px 0 calc(.75rem - 14px); }
-    .glass-card.cc-closed > .cc-bar { margin:-14px 0; }
+    .cc-bar { min-height:44px; padding:0; margin:0; }
+    /* Ronda 3 · A6: la barra vive dentro de un encabezado (h2/h3) que no cambia su aspecto. */
+    .glass-card > .cc-head { margin:-14px 0 calc(.75rem - 14px); font:inherit; letter-spacing:normal; font-weight:inherit !important; }
+    .glass-card.cc-closed > .cc-head { margin:-14px 0; }
     .hdr-tools .header-sq-btn.hdr-mini { width:36px; height:36px; flex:0 0 auto; }
     .hdr-tools .header-sq-btn.hdr-mini::before { content:""; position:absolute; inset:-5px; border-radius:50%; }
     .hdr-pop { gap:8px; }
     /* Con zoom activo, iOS amplía la página al enfocar campos < 16 px: se evita en táctil. */
     @media (hover:none) and (pointer:coarse) { .input, .select, .textarea { font-size:16px; } }
+
+    /* ===== Ronda 3 ===== */
+    /* A6: h1 de la cabecera con el mismo aspecto que el antiguo div */
+    h1.hdr-name { margin:0; }
+    /* A3: los precios del ticker son botones (teclado y lector de pantalla); mismo aspecto, ≥ 24 px */
+    button.ticker-chip { font:inherit; color:inherit; min-height:24px; }
+    button.ticker-chip:focus-visible { outline:2px solid var(--btc); outline-offset:2px; }
+    /* A2: el diálogo recibe el foco al abrirse; sin anillo para el ratón, visible con teclado */
+    .modal-box:focus { outline:none; }
+    .modal-box:focus-visible { outline:2px solid var(--btc); outline-offset:2px; }
+    /* R1: con texto grande las cifras nunca se cortan */
+    .kpi-val { overflow-wrap:anywhere; }
+    @media (max-width:767px) {
+      html.text-lg .grid-2, html.text-lg .grid-3, html.text-lg .grid-4 { grid-template-columns:minmax(0, 1fr); }
+    }
+    html.nav-compact .b-nav-btn > span:not(.nav-icon-wrap) { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); clip-path:inset(50%); white-space:nowrap; }
+    html.nav-compact .b-nav-btn { min-height:48px; }
+    html.hdr-compact #btcWidget { display:none; }
+    html.hdr-compact .hdr-tools { margin-left:auto; }
+    html.fit-measure .kpi-val { overflow-wrap:normal; }
+    .fit-probe { position:absolute; visibility:hidden; pointer-events:none; width:10rem; height:0; overflow:hidden; }
 
     /* ===== Ronda 2 · F4: estado sin conexión ===== */
     .offline-banner { display:flex; align-items:center; gap:.5rem; margin:.45rem 0 .1rem; padding:.45rem .75rem; border-radius:12px;
@@ -1847,7 +1874,7 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
   </div>
 
   <!-- TOAST CONTAINER -->
-  <div id="toastBox"></div>
+  <div id="toastBox" role="status" aria-live="polite"></div>
 
   <!-- TOP LIVE TICKER -->
   <div class="ticker-bar">
@@ -1862,7 +1889,7 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
       <div class="hdr-row">
         <div class="btc-emblem">₿</div>
         <div class="hdr-title">
-          <div class="bold hdr-name">Investor OS <span class="c-btc">v5.0</span></div>
+          <h1 class="bold hdr-name">Investor OS <span class="c-btc">v5.0</span></h1>
           <div class="xs muted" id="lastUpdateText">Actualizado: --:--:--</div>
         </div>
         <button class="btcw" id="btcWidget" type="button" title="Toca para cambiar de vista · mantén pulsado para elegir"></button>
@@ -2299,7 +2326,7 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
             <div class="xs muted">Graduación automática a Fase 1 al llegar a la meta</div>
           </div>
           <div class="flex items-center gap-1">
-            <span class="xs muted">Meta ($):</span>
+            <label class="xs muted" for="gradTargetInput">Meta ($):</label>
             <input type="number" id="gradTargetInput" class="input" style="width:82px;padding:0.28rem 0.5rem;" value="300" min="50" step="50" onchange="updateGradTarget(this.value)" />
           </div>
         </div>
@@ -2501,7 +2528,7 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
           </h3>
           <form onsubmit="addNote(event)" class="grid">
             <div>
-              <label class="field-label">Categoría</label>
+              <label class="field-label" for="noteCat">Categoría</label>
               <select id="noteCat" class="select">
                 <option value="DCA">DCA</option>
                 <option value="DeFi/Pools">DeFi/Pools</option>
@@ -2513,7 +2540,7 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
               </select>
             </div>
             <div>
-              <label class="field-label">Nota / Decisión</label>
+              <label class="field-label" for="noteText">Nota / Decisión</label>
               <textarea id="noteText" rows="4" required class="textarea" placeholder="Registra compras DCA, cierres de Perps, cosechas o reflexiones..."></textarea>
             </div>
             <button type="submit" class="btn btn-btc w-full">+ Guardar Entrada</button>
@@ -2530,7 +2557,7 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
       </div>
     </section>
 
-    <div class="pg-dots" id="pgDots" aria-hidden="false"></div>
+    <div class="pg-dots" id="pgDots" aria-hidden="true"></div>
   </main>
 
   <!-- FIXED BOTTOM NAV — ESTILO 3B (WITH BACKUP REMINDER DOT ON BITÁCORA) -->
@@ -2601,13 +2628,13 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
 
   <!-- UNIVERSAL MODAL HOST -->
   <div id="modalHost" class="modal-backdrop hidden" onclick="if(event.target===this) closeModal()">
-    <div class="modal-box">
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modalTitle" tabindex="-1">
       <div class="modal-head">
         <div>
           <span class="badge b-btc mb-1" id="modalBadge">Investor OS</span>
           <h3 id="modalTitle" style="font-size:1rem;font-weight:800;">Título</h3>
         </div>
-        <button class="close-x" onclick="closeModal()">×</button>
+        <button type="button" class="close-x" onclick="closeModal()" aria-label="Cerrar"><span aria-hidden="true">×</span></button>
       </div>
       <div class="modal-body" id="modalBody"></div>
       <div class="modal-foot" id="modalFoot"></div>
@@ -2906,7 +2933,8 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
       const box = document.getElementById('toastBox');
       const el = document.createElement('div');
       el.className = 'toast-item';
-      el.innerHTML = `<span>${icon}</span><span>${escapeHtml(msg)}</span>`;
+      if (/⚠|❌|⛔/.test(icon)) el.setAttribute('role', 'alert');
+      el.innerHTML = `<span aria-hidden="true">${icon}</span><span>${escapeHtml(msg)}</span>`;
       box.appendChild(el);
       setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 250); }, 2500);
     }
@@ -2917,7 +2945,7 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
       const el = document.createElement('div');
       el.className = 'toast-item toast-undo';
       el.setAttribute('role', 'status');
-      el.innerHTML = `<span>${icon}</span><span>${escapeHtml(msg)}</span><button type="button" class="toast-undo-btn">Deshacer</button>`;
+      el.innerHTML = `<span aria-hidden="true">${icon}</span><span>${escapeHtml(msg)}</span><button type="button" class="toast-undo-btn">Deshacer</button>`;
       let done = false;
       const dismiss = () => { if (done) return; done = true; clearTimeout(timer); el.style.opacity = '0'; setTimeout(() => el.remove(), 250); };
       const timer = setTimeout(dismiss, ms);
@@ -2939,12 +2967,49 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
       document.getElementById('modalTitle').textContent = title;
       document.getElementById('modalBody').innerHTML = body;
       document.getElementById('modalFoot').innerHTML = foot || `<button class="btn btn-ghost btn-sm" onclick="closeModal()">Cerrar</button>`;
-      document.getElementById('modalHost').classList.remove('hidden');
+      const host = document.getElementById('modalHost');
+      const wasHidden = host.classList.contains('hidden');
+      host.classList.remove('hidden');
+      if (wasHidden) modalTrapOn();
       if (!modalHistoryEntry) {
         try { history.pushState({ ioModal: true }, ''); modalHistoryEntry = true; } catch (e) {}
       }
     }
-    function hideModal() { document.getElementById('modalHost').classList.add('hidden'); pendingRestore = null; restoreDecisionPending = false; }
+    function hideModal() {
+      const host = document.getElementById('modalHost');
+      const wasOpen = !host.classList.contains('hidden');
+      host.classList.add('hidden'); pendingRestore = null; restoreDecisionPending = false;
+      if (wasOpen) modalTrapOff();
+    }
+    // Ronda 3 · A2: el foco entra en el diálogo, no sale de él con Tab y vuelve al botón que lo abrió.
+    let modalReturnFocus = null;
+    const MODAL_FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+    function modalTrapOn() {
+      const host = document.getElementById('modalHost'), box = host.querySelector('.modal-box');
+      const a = document.activeElement;
+      modalReturnFocus = a && a !== document.body && !host.contains(a) ? a : null;
+      // El resto de la página queda inerte (ni foco ni lector de pantalla); los avisos siguen vivos.
+      [...document.body.children].forEach(el => {
+        if (el === host || el.id === 'toastBox' || el.tagName === 'SCRIPT' || el.hasAttribute('inert')) return;
+        el.setAttribute('inert', ''); el.dataset.modalInert = '1';
+      });
+      // Se enfoca el propio diálogo (no el primer campo) para no abrir el teclado del móvil sin pedirlo.
+      requestAnimationFrame(() => { try { box.focus({ preventScroll: true }); } catch (e) {} });
+    }
+    function modalTrapOff() {
+      document.querySelectorAll('[data-modal-inert]').forEach(el => { el.removeAttribute('inert'); delete el.dataset.modalInert; });
+      const t = modalReturnFocus; modalReturnFocus = null;
+      if (t && t.isConnected) setTimeout(() => { if (!isModalOpen()) { try { t.focus({ preventScroll: true }); } catch (e) {} } }, 0);
+    }
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Tab' || !isModalOpen()) return;
+      const box = document.querySelector('#modalHost .modal-box');
+      const items = [...box.querySelectorAll(MODAL_FOCUSABLE)].filter(el => el.getClientRects().length);
+      if (!items.length) { e.preventDefault(); box.focus(); return; }
+      const first = items[0], last = items[items.length - 1];
+      if (e.shiftKey && (document.activeElement === first || document.activeElement === box)) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    });
     function closeModal() {
       hideModal();
       // Diferido: si el mismo gesto abre otro modal (p. ej. «← Volver»), se reutiliza la entrada.
@@ -3315,11 +3380,11 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
         if (!c) return '';
         const ch = Number(c.price_change_percentage_24h) || 0;
         const col = ch >= 0 ? 'var(--emerald)' : 'var(--crimson)';
-        return `<span class="ticker-chip" onclick="openCoinMetricsModal('${c.id}')">
-          ${tokIco(c, 14)}<strong class="c-btc">${String(c.symbol).toUpperCase()}</strong>
+        return `<button type="button" class="ticker-chip" onclick="openCoinMetricsModal('${c.id}')" aria-label="${escapeHtml(String(c.symbol).toUpperCase())} ${fmtUSD(c.current_price)}, ${fmtPct(ch)} en 24 h. Ver métricas">
+          ${tokIco(c, 14)}<strong class="c-btc">${escapeHtml(String(c.symbol).toUpperCase())}</strong>
           <span>${fmtUSD(c.current_price)}</span>
           <span style="color:${col};font-size:0.75rem;">${fmtPct(ch)}</span>
-        </span>`;
+        </button>`;
       }).join('');
     }
 
@@ -3357,9 +3422,9 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
           <div class="glass-inner" style="border-color:var(--btc-border);">
             <div class="kpi-label c-btc mb-2">+ Crear Nueva Wallet</div>
             <form onsubmit="createWalletSubmit(event)" class="grid grid-2">
-              <div><label class="field-label">Código corto (ej. W4)</label><input id="nwCode" class="input" required placeholder="W${state.wallets.length + 1}" value="W${state.wallets.length + 1}" maxlength="8" /></div>
-              <div><label class="field-label">Red / Etiqueta</label><input id="nwTag" class="input" placeholder="Ej: Base / Ledger" /></div>
-              <div style="grid-column:span 2;"><label class="field-label">Nombre descriptivo</label><input id="nwName" class="input" required placeholder="Ej: Oportunidades Altcoins" /></div>
+              <div><label class="field-label" for="nwCode">Código corto (ej. W4)</label><input id="nwCode" class="input" required placeholder="W${state.wallets.length + 1}" value="W${state.wallets.length + 1}" maxlength="8" /></div>
+              <div><label class="field-label" for="nwTag">Red / Etiqueta</label><input id="nwTag" class="input" placeholder="Ej: Base / Ledger" /></div>
+              <div style="grid-column:span 2;"><label class="field-label" for="nwName">Nombre descriptivo</label><input id="nwName" class="input" required placeholder="Ej: Oportunidades Altcoins" /></div>
               <div style="grid-column:span 2;"><button type="submit" class="btn btn-btc w-full">+ Añadir Wallet</button></div>
             </form>
           </div>`
@@ -3388,9 +3453,9 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
         title: `✏️ Editar ${w.code}`,
         body: `
           <form onsubmit="saveWalletRename(event, '${w.id}')" class="grid">
-            <div><label class="field-label">Código corto</label><input id="rwCode" class="input" required value="${escapeHtml(w.code)}" maxlength="8" /></div>
-            <div><label class="field-label">Nombre</label><input id="rwName" class="input" required value="${escapeHtml(w.name)}" /></div>
-            <div><label class="field-label">Red / Etiqueta</label><input id="rwTag" class="input" value="${escapeHtml(w.tag || '')}" /></div>
+            <div><label class="field-label" for="rwCode">Código corto</label><input id="rwCode" class="input" required value="${escapeHtml(w.code)}" maxlength="8" /></div>
+            <div><label class="field-label" for="rwName">Nombre</label><input id="rwName" class="input" required value="${escapeHtml(w.name)}" /></div>
+            <div><label class="field-label" for="rwTag">Red / Etiqueta</label><input id="rwTag" class="input" value="${escapeHtml(w.tag || '')}" /></div>
             <button type="submit" class="btn btn-btc w-full">Guardar Cambios</button>
           </form>`,
         foot: `<button class="btn btn-glass btn-sm" onclick="openManageWalletsModal()">← Volver</button>`
@@ -3451,7 +3516,7 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
         title: '+ Añadir Token / Oportunidad',
         body: `
           <div class="mb-2">
-            <label class="field-label">Buscar en CoinGecko (ej: TAO, ONDO, LINK, SUI)</label>
+            <label class="field-label" for="cgSearchInput">Buscar en CoinGecko (ej: TAO, ONDO, LINK, SUI)</label>
             <input id="cgSearchInput" class="input" placeholder="Escribe para buscar en CoinGecko..." oninput="onCgSearchInput(this.value)" />
           </div>
           <div id="cgSearchResults" class="grid mb-3" style="gap:0.4rem;max-height:180px;overflow-y:auto;"></div>
@@ -3459,12 +3524,12 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
             ${selectedCgCoin ? renderSelectedCoinPreview(selectedCgCoin) : ''}
           </div>
           <form onsubmit="submitAddSpotToken(event)" class="grid grid-2">
-            <div style="grid-column:span 2;"><label class="field-label">Wallet Destino</label><select id="atWallet" class="select" onchange="fillPaySelect('atPay', this.value);atCalc()">${wOpts}</select></div>
-            <div><label class="field-label">Cantidad</label><input id="atQty" type="number" step="any" min="0.00000001" required class="input" placeholder="0.00" oninput="atCalc()" /></div>
-            <div><label class="field-label">P. Compra ($)</label><input id="atBuy" type="number" step="any" min="0" required class="input" value="${selectedCgCoin ? selectedCgCoin.current_price : ''}" placeholder="0.00" oninput="atCalc()" /></div>
-            <div style="grid-column:span 2;"><label class="field-label">Pagar con (se descuenta)</label><select id="atPay" class="select" onchange="atCalc()"></select></div>
+            <div style="grid-column:span 2;"><label class="field-label" for="atWallet">Wallet Destino</label><select id="atWallet" class="select" onchange="fillPaySelect('atPay', this.value);atCalc()">${wOpts}</select></div>
+            <div><label class="field-label" for="atQty">Cantidad</label><input id="atQty" type="number" step="any" min="0.00000001" required class="input" placeholder="0.00" oninput="atCalc()" /></div>
+            <div><label class="field-label" for="atBuy">P. Compra ($)</label><input id="atBuy" type="number" step="any" min="0" required class="input" value="${selectedCgCoin ? selectedCgCoin.current_price : ''}" placeholder="0.00" oninput="atCalc()" /></div>
+            <div style="grid-column:span 2;"><label class="field-label" for="atPay">Pagar con (se descuenta)</label><select id="atPay" class="select" onchange="atCalc()"></select></div>
             <div style="grid-column:span 2;" class="glass-inner" id="atPrev"></div>
-            <div style="grid-column:span 2;"><label class="field-label">P. Venta Objetivo ($) (Opcional)</label><input id="atSell" type="number" step="any" min="0" class="input" placeholder="Ej: 150000" /></div>
+            <div style="grid-column:span 2;"><label class="field-label" for="atSell">P. Venta Objetivo ($) (Opcional)</label><input id="atSell" type="number" step="any" min="0" class="input" placeholder="Ej: 150000" /></div>
             <div style="grid-column:span 2;" class="flex gap-2 mt-1">
               <button type="submit" class="btn btn-btc w-full">+ Añadir a Cartera</button>
               <button type="button" class="btn btn-glass" onclick="if(selectedCgCoin) openCoinMetricsModal(selectedCgCoin.id)">${ICONS_S7.radar} <span>Métricas</span></button>
@@ -4153,23 +4218,23 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
             <div class="kpi-label c-btc mb-2">${editing ? 'Editar registro' : 'Añadir / Actualizar fecha'}</div>
             <form onsubmit="saveWealthSnapshotForm(event, '${editing ? editing.id : ''}')" class="grid grid-2">
               <div style="grid-column:span 2;">
-                <label class="field-label">Fecha</label>
+                <label class="field-label" for="whDate">Fecha</label>
                 <input id="whDate" type="date" class="input" required value="${editing ? editing.date : todayLocal()}" />
               </div>
               <div>
-                <label class="field-label">Base Aportada ($)</label>
+                <label class="field-label" for="whBase">Base Aportada ($)</label>
                 <input id="whBase" type="number" step="any" class="input" required value="${editing ? editing.base : ''}" placeholder="3500" />
               </div>
               <div>
-                <label class="field-label">Ganancia Spot ($)</label>
+                <label class="field-label" for="whSpot">Ganancia Spot ($)</label>
                 <input id="whSpot" type="number" step="any" class="input" required value="${editing ? editing.spotPnl : 0}" />
               </div>
               <div>
-                <label class="field-label">Ganancia DeFi ($)</label>
+                <label class="field-label" for="whDefi">Ganancia DeFi ($)</label>
                 <input id="whDefi" type="number" step="any" class="input" required value="${editing ? editing.defiPnl : 0}" />
               </div>
               <div>
-                <label class="field-label">Ganancia Futuros ($)</label>
+                <label class="field-label" for="whPerps">Ganancia Futuros ($)</label>
                 <input id="whPerps" type="number" step="any" class="input" required value="${editing ? editing.perpsPnl : 0}" />
               </div>
               <div style="grid-column:span 2;" class="flex gap-2">
@@ -4440,7 +4505,7 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
       if (!sp) return;
       openModal({
         badge: 'Editar Spot', title: `✏️ ${sp.ticker}`,
-        body: `<form onsubmit="saveEditSpot(event, '${sp.id}')" class="grid grid-2"><div><label class="field-label">Cantidad</label><input id="esQty" type="number" step="any" class="input" value="${sp.qty}" required /></div><div><label class="field-label">P. Compra ($)</label><input id="esBuy" type="number" step="any" class="input" value="${sp.buy}" required /></div><div style="grid-column:span 2;"><label class="field-label">P. Venta Obj. ($)</label><input id="esSell" type="number" step="any" class="input" value="${sp.sell || ''}" /></div><div style="grid-column:span 2;"><button type="submit" class="btn btn-btc w-full">Guardar</button></div></form>`
+        body: `<form onsubmit="saveEditSpot(event, '${sp.id}')" class="grid grid-2"><div><label class="field-label" for="esQty">Cantidad</label><input id="esQty" type="number" step="any" class="input" value="${sp.qty}" required /></div><div><label class="field-label" for="esBuy">P. Compra ($)</label><input id="esBuy" type="number" step="any" class="input" value="${sp.buy}" required /></div><div style="grid-column:span 2;"><label class="field-label" for="esSell">P. Venta Obj. ($)</label><input id="esSell" type="number" step="any" class="input" value="${sp.sell || ''}" /></div><div style="grid-column:span 2;"><button type="submit" class="btn btn-btc w-full">Guardar</button></div></form>`
       });
     }
     function saveEditSpot(e, id) {
@@ -4554,7 +4619,7 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
       if (!llamaListMem) await loadLlamaList(false).catch(() => null);
       openModal({
         badge: 'Editar DeFi / Lending', title: `✏️ ${d.proto} (${d.asset})`,
-        body: `<form onsubmit="saveEditDefi(event, '${d.id}')" class="grid grid-2"><div><label class="field-label">Valor Actual ($)</label><input id="edVal" type="number" step="any" class="input" value="${d.val}" required /></div><div><label class="field-label">Coste Base ($)</label><input id="edBase" type="number" step="any" class="input" value="${d.baseCost ?? d.val}" required /></div><div><label class="field-label">APY / Rendimiento</label><input id="edApy" class="input" value="${escapeHtml(d.apy || '')}" /></div><div><label class="field-label">Estado</label><input id="edStatus" class="input" value="${escapeHtml(d.status || '')}" /></div><div style="grid-column:span 2;"><label class="field-label">APY en vivo (DefiLlama, sin dirección de wallet)</label><select id="edApySrc" class="select" onchange="document.getElementById('edApyIdWrap').style.display=this.value==='custom'?'':'none'"><option value="">No · usar el texto de arriba</option>${defiApyOptions(d)}<option value="custom" ${d.apySrc === 'llama' && d.apyId && !defiPoolCandidates(d, llamaListMem && llamaListMem.arr).some(p => p.pool === d.apyId) ? 'selected' : ''}>Otro ID de pool de DefiLlama…</option></select><div id="edApyIdWrap" style="margin-top:6px;${d.apySrc === 'llama' && d.apyId && !defiPoolCandidates(d, llamaListMem && llamaListMem.arr).some(p => p.pool === d.apyId) ? '' : 'display:none'}"><input id="edApyId" class="input" placeholder="ID de la pool (defillama.com/yields/pool/…)" value="${escapeHtml(d.apyId || '')}" /></div></div><div style="grid-column:span 2;"><button type="submit" class="btn btn-btc w-full">Guardar</button></div></form>`
+        body: `<form onsubmit="saveEditDefi(event, '${d.id}')" class="grid grid-2"><div><label class="field-label" for="edVal">Valor Actual ($)</label><input id="edVal" type="number" step="any" class="input" value="${d.val}" required /></div><div><label class="field-label" for="edBase">Coste Base ($)</label><input id="edBase" type="number" step="any" class="input" value="${d.baseCost ?? d.val}" required /></div><div><label class="field-label" for="edApy">APY / Rendimiento</label><input id="edApy" class="input" value="${escapeHtml(d.apy || '')}" /></div><div><label class="field-label" for="edStatus">Estado</label><input id="edStatus" class="input" value="${escapeHtml(d.status || '')}" /></div><div style="grid-column:span 2;"><label class="field-label" for="edApySrc">APY en vivo (DefiLlama, sin dirección de wallet)</label><select id="edApySrc" class="select" onchange="document.getElementById('edApyIdWrap').style.display=this.value==='custom'?'':'none'"><option value="">No · usar el texto de arriba</option>${defiApyOptions(d)}<option value="custom" ${d.apySrc === 'llama' && d.apyId && !defiPoolCandidates(d, llamaListMem && llamaListMem.arr).some(p => p.pool === d.apyId) ? 'selected' : ''}>Otro ID de pool de DefiLlama…</option></select><div id="edApyIdWrap" style="margin-top:6px;${d.apySrc === 'llama' && d.apyId && !defiPoolCandidates(d, llamaListMem && llamaListMem.arr).some(p => p.pool === d.apyId) ? '' : 'display:none'}"><input id="edApyId" class="input" placeholder="ID de la pool (defillama.com/yields/pool/…)" value="${escapeHtml(d.apyId || '')}" /></div></div><div style="grid-column:span 2;"><button type="submit" class="btn btn-btc w-full">Guardar</button></div></form>`
       });
     }
     function saveEditDefi(e, id) {
@@ -4577,7 +4642,7 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
       const cur = Number(state.perps.freeMargin[wId]) || 0;
       openModal({
         badge: 'Margen Libre Perps', title: `Editar Margen Libre (${getWalletById(wId).code})`,
-        body: `<form onsubmit="saveFreeMargin(event, '${wId}')" class="grid"><div><label class="field-label">USDC Disponible ($)</label><input id="fmVal" type="number" step="any" min="0" class="input" value="${cur.toFixed(2)}" required /></div><button type="submit" class="btn btn-btc w-full">Guardar</button></form>`
+        body: `<form onsubmit="saveFreeMargin(event, '${wId}')" class="grid"><div><label class="field-label" for="fmVal">USDC Disponible ($)</label><input id="fmVal" type="number" step="any" min="0" class="input" value="${cur.toFixed(2)}" required /></div><button type="submit" class="btn btn-btc w-full">Guardar</button></form>`
       });
     }
     function saveFreeMargin(e, wId) {
@@ -4589,7 +4654,7 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
     function openAddPerpModal(wId) {
       openModal({
         badge: 'Futuros (Perps)', title: `+ Nueva Posición (${getWalletById(wId).code})`,
-        body: `<form onsubmit="saveNewPerp(event, '${wId}')" class="grid grid-2"><div><label class="field-label">Ticker</label><select id="npTick" class="select"><option>BTC</option><option>ETH</option><option>SOL</option><option>HYPE</option><option>BNB</option></select></div><div><label class="field-label">Side</label><select id="npSide" class="select"><option>LONG</option><option>SHORT</option></select></div><div><label class="field-label">Protocolo</label><input id="npProto" class="input" value="Hyperliquid" /></div><div><label class="field-label">Apalancamiento (x)</label><input id="npLev" type="number" step="any" class="input" value="3" /></div><div><label class="field-label">Margen inicial ($)</label><input id="npMar" type="number" step="any" class="input" value="50" required /></div><div><label class="field-label">P. Entrada ($)</label><input id="npEnt" type="number" step="any" class="input" value="${getTokenPrice('bitcoin')}" required /></div><div style="grid-column:span 2;"><label class="field-label">P. Liquidación ($)</label><input id="npLiq" type="number" step="any" class="input" value="${Math.round(getTokenPrice('bitcoin') * 0.72)}" required /></div><div class="xs muted" style="grid-column:span 2;line-height:1.45;">💡 Margen = margen <b>inicial</b> (tamaño × entrada ÷ apalancamiento). El «Margin» que muestra Hyperliquid ya incluye el PnL y el funding: no lo copies tal cual.</div><div style="grid-column:span 2;"><button type="submit" class="btn btn-btc w-full">Abrir Posición</button></div></form>`
+        body: `<form onsubmit="saveNewPerp(event, '${wId}')" class="grid grid-2"><div><label class="field-label" for="npTick">Ticker</label><select id="npTick" class="select"><option>BTC</option><option>ETH</option><option>SOL</option><option>HYPE</option><option>BNB</option></select></div><div><label class="field-label" for="npSide">Side</label><select id="npSide" class="select"><option>LONG</option><option>SHORT</option></select></div><div><label class="field-label" for="npProto">Protocolo</label><input id="npProto" class="input" value="Hyperliquid" /></div><div><label class="field-label" for="npLev">Apalancamiento (x)</label><input id="npLev" type="number" step="any" class="input" value="3" /></div><div><label class="field-label" for="npMar">Margen inicial ($)</label><input id="npMar" type="number" step="any" class="input" value="50" required /></div><div><label class="field-label" for="npEnt">P. Entrada ($)</label><input id="npEnt" type="number" step="any" class="input" value="${getTokenPrice('bitcoin')}" required /></div><div style="grid-column:span 2;"><label class="field-label" for="npLiq">P. Liquidación ($)</label><input id="npLiq" type="number" step="any" class="input" value="${Math.round(getTokenPrice('bitcoin') * 0.72)}" required /></div><div class="xs muted" style="grid-column:span 2;line-height:1.45;">💡 Margen = margen <b>inicial</b> (tamaño × entrada ÷ apalancamiento). El «Margin» que muestra Hyperliquid ya incluye el PnL y el funding: no lo copies tal cual.</div><div style="grid-column:span 2;"><button type="submit" class="btn btn-btc w-full">Abrir Posición</button></div></form>`
       });
     }
     function saveNewPerp(e, wId) {
@@ -4609,7 +4674,7 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
       if (!p) return;
       openModal({
         badge: 'Editar Perp', title: `✏️ ${p.ticker} ${p.side} ${p.leverage}x`,
-        body: `<form onsubmit="saveEditPerp(event, '${p.id}')" class="grid grid-2"><div><label class="field-label">Margen inicial ($)</label><input id="epMar" type="number" step="any" class="input" value="${p.margin}" required /></div><div><label class="field-label">Apalancamiento</label><input id="epLev" type="number" step="any" class="input" value="${p.leverage}" required /></div><div><label class="field-label">P. Entrada ($)</label><input id="epEnt" type="number" step="any" class="input" value="${p.entryPrice}" required /></div><div><label class="field-label">P. Liquidación ($)</label><input id="epLiq" type="number" step="any" class="input" value="${p.liqPrice}" required /></div><div><label class="field-label">Tamaño (${escapeHtml(p.ticker)})</label><input id="epQty" type="number" step="any" class="input" value="${Number(p.qty) || ''}" placeholder="auto" /></div><div><label class="field-label">Funding acumulado ($)</label><input id="epFund" type="number" step="any" class="input" value="${Number(p.funding) || 0}" /></div><div class="xs muted" style="grid-column:span 2;line-height:1.45;">💡 Margen = margen <b>inicial</b> (tamaño × entrada ÷ apalancamiento). El «Margin» que muestra Hyperliquid ya incluye el PnL y el funding: no lo copies tal cual.</div><div style="grid-column:span 2;"><button type="submit" class="btn btn-btc w-full">Guardar</button></div></form>`
+        body: `<form onsubmit="saveEditPerp(event, '${p.id}')" class="grid grid-2"><div><label class="field-label" for="epMar">Margen inicial ($)</label><input id="epMar" type="number" step="any" class="input" value="${p.margin}" required /></div><div><label class="field-label" for="epLev">Apalancamiento</label><input id="epLev" type="number" step="any" class="input" value="${p.leverage}" required /></div><div><label class="field-label" for="epEnt">P. Entrada ($)</label><input id="epEnt" type="number" step="any" class="input" value="${p.entryPrice}" required /></div><div><label class="field-label" for="epLiq">P. Liquidación ($)</label><input id="epLiq" type="number" step="any" class="input" value="${p.liqPrice}" required /></div><div><label class="field-label" for="epQty">Tamaño (${escapeHtml(p.ticker)})</label><input id="epQty" type="number" step="any" class="input" value="${Number(p.qty) || ''}" placeholder="auto" /></div><div><label class="field-label" for="epFund">Funding acumulado ($)</label><input id="epFund" type="number" step="any" class="input" value="${Number(p.funding) || 0}" /></div><div class="xs muted" style="grid-column:span 2;line-height:1.45;">💡 Margen = margen <b>inicial</b> (tamaño × entrada ÷ apalancamiento). El «Margin» que muestra Hyperliquid ya incluye el PnL y el funding: no lo copies tal cual.</div><div style="grid-column:span 2;"><button type="submit" class="btn btn-btc w-full">Guardar</button></div></form>`
       });
     }
     function saveEditPerp(e, id) {
@@ -4638,8 +4703,8 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
             <button type="button" class="btn btn-glass btn-sm" onclick="document.getElementById('cpExit').value=getTokenPrice('${pos.ticker}');updateClosePreview('${pos.id}')">🔄 Live</button>
           </div>
           <div class="grid grid-2 mb-2">
-            <div><label class="field-label">Precio de Cierre ($)</label><input id="cpExit" type="number" step="any" class="input" value="${liveNow}" oninput="updateClosePreview('${pos.id}')" /></div>
-            <div><label class="field-label">Comisión ($)</label><input id="cpFee" type="number" step="any" class="input" value="0" oninput="updateClosePreview('${pos.id}')" /></div>
+            <div><label class="field-label" for="cpExit">Precio de Cierre ($)</label><input id="cpExit" type="number" step="any" class="input" value="${liveNow}" oninput="updateClosePreview('${pos.id}')" /></div>
+            <div><label class="field-label" for="cpFee">Comisión ($)</label><input id="cpFee" type="number" step="any" class="input" value="0" oninput="updateClosePreview('${pos.id}')" /></div>
           </div>
           <div class="glass-inner mb-2">
             <div class="flex justify-between small mb-1"><span class="muted">P&amp;L Realizado:</span><strong id="cpPnl">--</strong></div>
@@ -4910,9 +4975,9 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
         badge: 'Bote de Fees', title: '✏️ Ajustar Bote',
         body: `<p class="small" style="line-height:1.5;">Corrige el Bote si sus cifras no corresponden a dinero real. Lo que hay en el Bote cuenta en tu patrimonio, así que si ese dinero ya está en una wallet o no existe, ponlo a 0.</p>
           <div class="grid grid-2 mt-2" style="gap:6px;">
-            <div><label class="field-label">70% Satélite ($)</label><input id="baSat" type="number" step="any" min="0" class="input" value="${Number(ds.satelliteAmmoUsd) || 0}" /></div>
-            <div><label class="field-label">30% BTC ($)</label><input id="baBtc" type="number" step="any" min="0" class="input" value="${Number(ds.btcTaxPotUsd) || 0}" /></div>
-            <div style="grid-column:span 2;"><label class="field-label">Total cosechado histórico ($)</label><input id="baTot" type="number" step="any" min="0" class="input" value="${Number(ds.totalHarvestedUsd) || 0}" /></div>
+            <div><label class="field-label" for="baSat">70% Satélite ($)</label><input id="baSat" type="number" step="any" min="0" class="input" value="${Number(ds.satelliteAmmoUsd) || 0}" /></div>
+            <div><label class="field-label" for="baBtc">30% BTC ($)</label><input id="baBtc" type="number" step="any" min="0" class="input" value="${Number(ds.btcTaxPotUsd) || 0}" /></div>
+            <div style="grid-column:span 2;"><label class="field-label" for="baTot">Total cosechado histórico ($)</label><input id="baTot" type="number" step="any" min="0" class="input" value="${Number(ds.totalHarvestedUsd) || 0}" /></div>
           </div>
           <button type="button" class="btn btn-glass btn-sm w-full mt-2" onclick="['baSat','baBtc','baTot'].forEach(i=>document.getElementById(i).value=0)">Poner todo a 0</button>
           ${last ? `<div class="glass-inner mt-2 xs"><div class="muted">Último ajuste (${escapeHtml(last.date)}): antes era Satélite ${dUSD(last.sat)} · BTC ${dUSD(last.btc)} · Total ${dUSD(last.tot)}</div><button type="button" class="btn btn-glass btn-sm w-full mt-1" onclick="undoBoteAdjust()">↩ Deshacer último ajuste</button></div>` : ''}`,
@@ -5111,15 +5176,15 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
             <div class="kpi-label mb-2">REGISTRAR TOKEN GANADO EN FEES</div>
             <form onsubmit="logEarnedFeeToken(event, '${p.id}')" style="display:grid;grid-template-columns:1.15fr 1.15fr 0.8fr 0.95fr;gap:6px;align-items:end;">
               <div>
-                <label class="field-label">Ticker</label>
+                <label class="field-label" for="logFeeSym">Ticker</label>
                 <input id="logFeeSym" type="text" class="input" style="padding:0.44rem 0.5rem;" value="${escapeHtml(p.tokenA)}" required />
               </div>
               <div>
-                <label class="field-label">Cantidad</label>
+                <label class="field-label" for="logFeeQty">Cantidad</label>
                 <input id="logFeeQty" type="number" step="any" min="0.000001" class="input" style="padding:0.44rem 0.5rem;" placeholder="0.005" required />
               </div>
               <div>
-                <label class="field-label">Días</label>
+                <label class="field-label" for="logFeeDays">Días</label>
                 <input id="logFeeDays" type="number" min="1" class="input" style="padding:0.44rem 0.5rem;" value="30" required />
               </div>
               <button type="submit" class="btn-sumar-stack"><span>+</span><span>Sumar</span></button>
@@ -5131,19 +5196,19 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
             <div class="kpi-label mb-2">ACTUALIZAR VALOR ($), APY MANUAL, DÍAS Y ESTADO</div>
             <form onsubmit="savePoolMeta(event, '${p.id}')" style="display:grid;grid-template-columns:1.15fr 1fr 0.75fr 1.1fr 0.7fr;gap:5px;align-items:end;">
               <div>
-                <label class="field-label">Valor ($)</label>
+                <label class="field-label" for="pmEditVal">Valor ($)</label>
                 <input id="pmEditVal" type="number" step="any" min="0" class="input" style="padding:0.42rem 0.45rem;" value="${p.currentVal}" required />
               </div>
               <div>
-                <label class="field-label">APY %</label>
+                <label class="field-label" for="pmEditApr">APY %</label>
                 <input id="pmEditApr" type="number" step="any" min="0" class="input" style="padding:0.42rem 0.45rem;" value="${p.nominalApr || 0}" />
               </div>
               <div>
-                <label class="field-label">Días</label>
+                <label class="field-label" for="pmEditDays">Días</label>
                 <input id="pmEditDays" type="number" min="1" class="input" style="padding:0.42rem 0.45rem;" value="${poolDays(p)}" />
               </div>
               <div>
-                <label class="field-label">Estado</label>
+                <label class="field-label" for="pmEditStatus">Estado</label>
                 <select id="pmEditStatus" class="select" style="padding:0.42rem 0.35rem;font-size:0.76rem;">
                   <option value="En Rango" ${p.status === 'En Rango' ? 'selected' : ''}>En Rango</option>
                   <option value="Fuera de Rango" ${p.status === 'Fuera de Rango' ? 'selected' : ''}>Fuera</option>
@@ -5159,7 +5224,7 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
             <div class="kpi-label mb-2">FUENTE DEL APY Y RANGO DE PRECIO</div>
             <form onsubmit="savePoolApyCfg(event, '${p.id}')" class="grid grid-2" style="gap:6px;">
               <div>
-                <label class="field-label">Fuente APY</label>
+                <label class="field-label" for="paSrc">Fuente APY</label>
                 <select id="paSrc" class="select" onchange="document.getElementById('paSearchRes').innerHTML=''">
                   <option value="manual" ${p.apySrc === 'manual' ? 'selected' : ''}>Manual</option>
                   <option value="beefy" ${p.apySrc === 'beefy' ? 'selected' : ''}>Beefy (en vivo)</option>
@@ -5167,7 +5232,7 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
                 </select>
               </div>
               <div>
-                <label class="field-label">ID de la pool / vault</label>
+                <label class="field-label" for="paId">ID de la pool / vault</label>
                 <input id="paId" class="input" value="${escapeHtml(p.apyId || '')}" placeholder="se rellena al buscar" />
               </div>
               <div style="grid-column:span 2;display:flex;gap:6px;">
@@ -5176,7 +5241,7 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
               </div>
               <div id="paSearchRes" style="grid-column:span 2;"></div>
               <div>
-                <label class="field-label">Rango</label>
+                <label class="field-label" for="paRMode">Rango</label>
                 <select id="paRMode" class="select">
                   <option value="none" ${p.rangeMode === 'none' ? 'selected' : ''}>Sin seguimiento</option>
                   <option value="beefy" ${p.rangeMode === 'beefy' ? 'selected' : ''}>Gestionado (Beefy CLM)</option>
@@ -5185,15 +5250,15 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
                 </select>
               </div>
               <div>
-                <label class="field-label">Token (modo $)</label>
+                <label class="field-label" for="paRTok">Token (modo $)</label>
                 <input id="paRTok" class="input" value="${escapeHtml(p.rangeTok || p.tokenA)}" />
               </div>
               <div>
-                <label class="field-label">Mín</label>
+                <label class="field-label" for="paRLo">Mín</label>
                 <input id="paRLo" type="number" step="any" class="input" value="${Number(p.rangeLo) || ''}" />
               </div>
               <div>
-                <label class="field-label">Máx</label>
+                <label class="field-label" for="paRHi">Máx</label>
                 <input id="paRHi" type="number" step="any" class="input" value="${Number(p.rangeHi) || ''}" />
               </div>
               <div class="xs muted" style="grid-column:span 2;line-height:1.45;">Solo se consulta el ID público de la pool: tu dirección de wallet nunca sale del móvil. Con rango en $ o ratio, el estado En Rango / Fuera se actualiza solo con precios de CoinGecko.</div>
@@ -5338,8 +5403,8 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
         title: `+ Reinvertir Fees en ${p.pair}`,
         body: `
           <form onsubmit="submitReinvestFees(event, '${p.id}')" class="grid grid-2">
-            <div><label class="field-label">Importe Fees ($)</label><input id="rfUsd" type="number" step="any" min="0.01" class="input" value="25" required /></div>
-            <div><label class="field-label">Días periodo</label><input id="rfDays" type="number" min="1" class="input" value="${daysSinceLastFee(p)}" required /></div>
+            <div><label class="field-label" for="rfUsd">Importe Fees ($)</label><input id="rfUsd" type="number" step="any" min="0.01" class="input" value="25" required /></div>
+            <div><label class="field-label" for="rfDays">Días periodo</label><input id="rfDays" type="number" min="1" class="input" value="${daysSinceLastFee(p)}" required /></div>
             <div style="grid-column:span 2;"><button type="submit" class="btn btn-btc w-full">Confirmar Reinversión</button></div>
           </form>`,
         foot: `<button class="btn btn-glass btn-sm" onclick="openPoolDetail('${p.id}')">← Volver a la Pool</button>`
@@ -5376,8 +5441,8 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
         title: `+ Aportar Capital a ${p.pair}`,
         body: `
           <form onsubmit="submitAddPoolCap(event, '${p.id}')" class="grid">
-            <div><label class="field-label">Capital propio de bolsillo ($)</label><input id="acUsd" type="number" step="any" min="0.01" class="input" value="50" required /></div>
-            <div><label class="field-label">Pagar con</label><select id="acPay" class="select"></select></div>
+            <div><label class="field-label" for="acUsd">Capital propio de bolsillo ($)</label><input id="acUsd" type="number" step="any" min="0.01" class="input" value="50" required /></div>
+            <div><label class="field-label" for="acPay">Pagar con</label><select id="acPay" class="select"></select></div>
             <button type="submit" class="btn btn-btc w-full">Añadir Capital</button>
           </form>`,
         foot: `<button class="btn btn-glass btn-sm" onclick="openPoolDetail('${p.id}')">← Volver a la Pool</button>`
@@ -5407,8 +5472,8 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
         title: `🌾 Cosechar de ${p.pair} al Bote`,
         body: `
           <form onsubmit="submitHarvestPool(event, '${p.id}')" class="grid grid-2">
-            <div><label class="field-label">Importe ($)</label><input id="hpUsd" type="number" step="any" min="0.01" class="input" value="30" required /></div>
-            <div><label class="field-label">Días periodo</label><input id="hpDays" type="number" min="1" class="input" value="${daysSinceLastFee(p)}" required /></div>
+            <div><label class="field-label" for="hpUsd">Importe ($)</label><input id="hpUsd" type="number" step="any" min="0.01" class="input" value="30" required /></div>
+            <div><label class="field-label" for="hpDays">Días periodo</label><input id="hpDays" type="number" min="1" class="input" value="${daysSinceLastFee(p)}" required /></div>
             <div style="grid-column:span 2;"><button type="submit" class="btn btn-btc w-full">Cosechar (70% Satélite / 30% BTC)</button></div>
           </form>`,
         foot: `<button class="btn btn-glass btn-sm" onclick="openPoolDetail('${p.id}')">← Volver a la Pool</button>`
@@ -5525,7 +5590,7 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
     function openQuickHarvestModal() {
       openModal({
         badge: 'Cosecha 70 / 30', title: '🌾 Cosechar Fees al Bote',
-        body: `<form onsubmit="submitQuickHarvest(event)" class="grid"><div><label class="field-label">¿De qué pool?</label><select id="qhPool" class="select" onchange="const p=state.defiStrategy.pools.find(x=>x.id===this.value);document.getElementById('qhDays').value=p?daysSinceLastFee(p):30"><option value="">Sin pool concreta</option>${state.defiStrategy.pools.map(p => `<option value="${p.id}">${escapeHtml(p.pair)} · ${escapeHtml(p.proto)} · ${escapeHtml(getWalletById(p.walletId).code)}</option>`).join('')}</select></div><div class="grid grid-2" style="gap:0.6rem;"><div><label class="field-label">Importe cosechado ($)</label><input id="qhUsd" type="number" step="any" min="0.01" class="input" value="40" required /></div><div><label class="field-label">Días del periodo</label><input id="qhDays" type="number" min="1" class="input" value="30" /></div></div><div class="xs muted">Va al Bote: 70% Satélite y 30% para comprar BTC. Si eliges la pool, queda en su historial.</div><button type="submit" class="btn btn-btc w-full">Cosechar (70% Satélite / 30% BTC)</button></form>`
+        body: `<form onsubmit="submitQuickHarvest(event)" class="grid"><div><label class="field-label" for="qhPool">¿De qué pool?</label><select id="qhPool" class="select" onchange="const p=state.defiStrategy.pools.find(x=>x.id===this.value);document.getElementById('qhDays').value=p?daysSinceLastFee(p):30"><option value="">Sin pool concreta</option>${state.defiStrategy.pools.map(p => `<option value="${p.id}">${escapeHtml(p.pair)} · ${escapeHtml(p.proto)} · ${escapeHtml(getWalletById(p.walletId).code)}</option>`).join('')}</select></div><div class="grid grid-2" style="gap:0.6rem;"><div><label class="field-label" for="qhUsd">Importe cosechado ($)</label><input id="qhUsd" type="number" step="any" min="0.01" class="input" value="40" required /></div><div><label class="field-label" for="qhDays">Días del periodo</label><input id="qhDays" type="number" min="1" class="input" value="30" /></div></div><div class="xs muted">Va al Bote: 70% Satélite y 30% para comprar BTC. Si eliges la pool, queda en su historial.</div><button type="submit" class="btn btn-btc w-full">Cosechar (70% Satélite / 30% BTC)</button></form>`
       });
     }
     function submitQuickHarvest(e) {
@@ -5556,7 +5621,7 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
       const wOpts = state.wallets.map(w => `<option value="${w.id}">${escapeHtml(w.code)}</option>`).join('');
       openModal({
         badge: 'Estrategia 2 Fases', title: '+ Añadir Nueva Pool',
-        body: `<form onsubmit="submitAddPool(event)" class="grid grid-2"><div class="xs muted" style="grid-column:span 2;">Al crearla te propongo su APY en vivo de Beefy o DefiLlama: toca el resultado correcto y guarda.</div><div><label class="field-label">Fase</label><select id="npPh" class="select"><option value="1">Fase 1 (Base)</option><option value="2">Fase 2 (Satélite)</option></select></div><div><label class="field-label">Wallet</label><select id="npW" class="select" onchange="fillPaySelect('npPay', this.value, true)">${wOpts}</select></div><div><label class="field-label">Par</label><input id="npPair" class="input" required placeholder="SOL / USDC" /></div><div><label class="field-label">Protocolo</label><input id="npPr" class="input" placeholder="Raydium" /></div><div><label class="field-label">Base ($)</label><input id="npBase" type="number" step="any" class="input" value="100" /></div><div><label class="field-label">APY %</label><input id="npApr" type="number" step="any" class="input" value="40" /></div><div style="grid-column:span 2;"><label class="field-label">Pagar con</label><select id="npPay" class="select"></select></div><div style="grid-column:span 2;"><button type="submit" class="btn btn-btc w-full">Crear Pool</button></div></form>`
+        body: `<form onsubmit="submitAddPool(event)" class="grid grid-2"><div class="xs muted" style="grid-column:span 2;">Al crearla te propongo su APY en vivo de Beefy o DefiLlama: toca el resultado correcto y guarda.</div><div><label class="field-label" for="npPh">Fase</label><select id="npPh" class="select"><option value="1">Fase 1 (Base)</option><option value="2">Fase 2 (Satélite)</option></select></div><div><label class="field-label" for="npW">Wallet</label><select id="npW" class="select" onchange="fillPaySelect('npPay', this.value, true)">${wOpts}</select></div><div><label class="field-label" for="npPair">Par</label><input id="npPair" class="input" required placeholder="SOL / USDC" /></div><div><label class="field-label" for="npPr">Protocolo</label><input id="npPr" class="input" placeholder="Raydium" /></div><div><label class="field-label" for="npBase">Base ($)</label><input id="npBase" type="number" step="any" class="input" value="100" /></div><div><label class="field-label" for="npApr">APY %</label><input id="npApr" type="number" step="any" class="input" value="40" /></div><div style="grid-column:span 2;"><label class="field-label" for="npPay">Pagar con</label><select id="npPay" class="select"></select></div><div style="grid-column:span 2;"><button type="submit" class="btn btn-btc w-full">Crear Pool</button></div></form>`
       });
       fillPaySelect('npPay', document.getElementById('npW').value, true);
     }
@@ -7716,7 +7781,8 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
   const headerH = () => (document.querySelector('.glass-header')?.offsetHeight || 0);
 
   if (chipsEl) chipsEl.innerHTML = PAGES.map(p => `<button class="pg-chip" data-pg="${p.id}" style="--c:${p.c}"><i></i>${p.label}</button>`).join('');
-  dotsEl.innerHTML = PAGES.map(p => `<button data-pg="${p.id}" aria-label="${p.label}" style="--pg-c:${p.c}"></button>`).join('');
+  // Indicador visual: el menú inferior ya ofrece las mismas páginas con objetivos de tamaño completo.
+  dotsEl.innerHTML = PAGES.map(p => `<button type="button" tabindex="-1" data-pg="${p.id}" aria-label="${p.label}" style="--pg-c:${p.c}"></button>`).join('');
 
   function go(id, extra) {
     if (id === activeTab) return;
@@ -7815,11 +7881,11 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
   let fold = {};
   try { fold = JSON.parse(localStorage.getItem(CC_KEY) || '{}') || {}; } catch (e) {}
   const CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
-  const titleOf = c => c.querySelector('h2') || c.querySelector(':scope > h3, :scope > div > h3, :scope > div > div > h3');
+  const titleOf = c => c.querySelector('h2:not(.cc-head)') || c.querySelector(':scope > h3, :scope > div > h3, :scope > div > div > h3');
   function saveFold() { try { localStorage.setItem(CC_KEY, JSON.stringify(fold)); } catch (e) {} }
   // Convierte una tarjeta en plegable. data-fold-meta: resumen que se ve a la derecha cuando está cerrada.
   function foldCard(card, key, n, defOpen) {
-    if (!card || card.querySelector(':scope > .cc-bar')) return;
+    if (!card || card.querySelector(':scope > .cc-head')) return;
     const h = titleOf(card);
     if (!h) return;
     const title = (card.dataset.foldTitle || h.textContent || '').replace(/\s+/g, ' ').trim();
@@ -7829,7 +7895,12 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
     bar.querySelector('.cc-t').textContent = title;
     if (card.dataset.foldMeta) bar.querySelector('.cc-m').innerHTML = card.dataset.foldMeta;
     card.classList.add('cc-card');
-    card.insertBefore(bar, card.firstChild);
+    // Ronda 3 · A6: el botón va dentro de un encabezado del mismo nivel que el título original,
+    // para que el lector de pantalla pueda saltar de sección en sección.
+    const head = document.createElement(/^H[1-6]$/.test(h.tagName) ? h.tagName : 'H2');
+    head.className = 'cc-head';
+    head.appendChild(bar);
+    card.insertBefore(head, card.firstChild);
     h.classList.add('cc-hid');
     setOpen(card, bar, key in fold ? !!fold[key] : defOpen, false);
     bar.addEventListener('click', () => {
@@ -7872,6 +7943,52 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
     card.classList.remove('cc-anim');
     if (open && anim && !reduced()) { void card.offsetWidth; card.classList.add('cc-anim'); setTimeout(() => card.classList.remove('cc-anim'), 400); }
   }
+
+  // ---------- Ronda 3 · R1: ajuste con texto grande ----------
+  // Mide en vez de suponer: sirve para la escala de fuente de Android, el zoom de texto y saldos muy largos.
+  //  · text-lg: las rejillas de cifras pasan a una columna si el texto ha crecido o alguna cifra no cabe.
+  //  · nav-compact: el menú inferior se queda solo con iconos si las etiquetas no caben.
+  //  · hdr-compact: el widget de bloque se oculta si queda demasiado estrecho para leerse.
+  const root = document.documentElement;
+  const probe = document.createElement('div');
+  probe.className = 'fit-probe'; probe.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(probe);
+  function fitLayout() {
+    const rem = (probe.getBoundingClientRect().width / 10) || 16;
+    root.classList.remove('text-lg', 'nav-compact', 'hdr-compact');
+    let big = rem >= 19;
+    if (!big) {
+      root.classList.add('fit-measure');
+      big = [...document.querySelectorAll('.app-section:not(.hidden) .kpi-val')]
+        .some(e => e.getClientRects().length && e.scrollWidth > e.clientWidth + 1);
+      root.classList.remove('fit-measure');
+    }
+    root.classList.toggle('text-lg', big);
+    const nav = document.getElementById('bottomNav'), fab = document.getElementById('menuFab');
+    if (nav) {
+      const nr = nav.getBoundingClientRect(), fr = fab ? fab.getBoundingClientRect() : null;
+      const tight = nav.scrollWidth > nav.clientWidth + 1 || (fr && fr.width && nr.right > fr.left + 1)
+        || [...nav.querySelectorAll('.b-nav-btn > span:not(.nav-icon-wrap)')].some(l => l.scrollWidth > l.clientWidth + 1);
+      root.classList.toggle('nav-compact', !!tight);
+    }
+    const w = document.getElementById('btcWidget');
+    if (w) root.classList.toggle('hdr-compact', w.getBoundingClientRect().width < 112);
+  }
+  let fitRaf = 0;
+  const fitSoon = () => { cancelAnimationFrame(fitRaf); fitRaf = requestAnimationFrame(fitLayout); };
+  window.fitLayout = fitSoon;
+  if (window.ResizeObserver) new ResizeObserver(fitSoon).observe(probe);
+  window.addEventListener('resize', fitSoon);
+  if (typeof window.renderResumen === 'function') {
+    const origR = window.renderResumen;
+    window.renderResumen = function () { const r = origR.apply(this, arguments); fitSoon(); return r; };
+  }
+  if (typeof window.switchTab === 'function') {
+    const origT = window.switchTab;
+    window.switchTab = function () { const r = origT.apply(this, arguments); fitSoon(); return r; };
+  }
+  fitSoon();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitSoon);
 
   // Demo de animaciones: solo con ?dev=1 o localStorage investor_os_dev = '1'.
   try {
