@@ -468,7 +468,7 @@
 
     /* Toast */
     #toastBox {
-      position: fixed; bottom: 5.8rem; right: 1rem; z-index: 10001;
+      position: fixed; bottom: 5.8rem; right: 1rem; z-index: 10003; /* por encima de los modales: el «Deshacer» debe poder pulsarse */
       display: flex; flex-direction: column; gap: 0.45rem; pointer-events: none;
     }
     .toast-item {
@@ -792,6 +792,38 @@
       color: var(--text-primary);
     }
     .btn-glass:hover { border-color: var(--btc); color: var(--btc); }
+    /* Acción secundaria discreta (Cerrar): sin fondo ni borde, no compite con el primario */
+    .btn-ghost {
+      background: transparent; border: none; box-shadow: none;
+      color: var(--text-secondary); font-weight: 600; min-height: 44px;
+    }
+    .btn-ghost:hover { color: var(--text-primary); }
+    .btn-ghost:focus-visible { outline: 2px solid var(--btc); outline-offset: 2px; }
+
+    /* Toast con Deshacer */
+    .toast-undo { pointer-events: auto; transition: opacity 0.25s; }
+    .toast-undo-btn {
+      background: none; border: none; color: var(--btc); font: inherit; font-weight: 800;
+      cursor: pointer; min-height: 44px; padding: 0 0.6rem; margin: -0.65rem -0.5rem -0.65rem 0.15rem;
+    }
+    [data-theme="light"] .toast-undo-btn { color: #5f5d00; }
+    .toast-undo-btn:focus-visible { outline: 2px solid var(--btc); outline-offset: -4px; border-radius: 999px; }
+
+    /* Zona peligrosa (Bitácora › Copias de seguridad) */
+    .danger-zone {
+      --dz-ink: #f87171;   /* rojo legible (≥4.5:1) sobre el fondo carmesí suave */
+      margin-top: 1rem; padding: 0.85rem 0.95rem; border-radius: 14px;
+      border: 1px solid color-mix(in srgb, var(--crimson) 45%, transparent);
+      background: var(--crimson-soft);
+    }
+    .danger-zone-title { color: var(--dz-ink); font-weight: 800; font-size: 0.8rem; margin-bottom: 0.3rem; }
+    .danger-zone .btn-danger {
+      background: transparent; border: 1px solid var(--dz-ink); color: var(--dz-ink);
+      min-height: 44px;
+    }
+    .danger-zone .btn-danger:hover { background: #b91c1c; border-color: #b91c1c; color: #fff; }
+    [data-theme="light"] .danger-zone { --dz-ink: #b91c1c; }
+    .reset-confirm-input { text-transform: uppercase; letter-spacing: 0.04em; }
 
     /* Inputs */
     .field-label {
@@ -2380,7 +2412,6 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
           <button class="btn btn-btc btn-sm" onclick="exportBackupJSON()">💾 Exportar todos los datos</button>
           <button class="btn btn-glass btn-sm" onclick="startImportBackup()">⬆ Restaurar datos</button>
           <input type="file" id="importFileInput" accept=".json,application/json" class="hidden" onchange="importBackupJSON(event)" />
-          <button class="btn btn-glass btn-sm c-crimson" onclick="resetDefaultState()">↺ Restablecer Datos Base</button>
         </div>
         <div id="nativeSettings" class="hidden mt-2">
           <div class="xs muted mb-2" id="autoBackupInfo"></div>
@@ -2390,6 +2421,15 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
           </label>
           <div class="xs muted" style="margin-top:0.4rem;">Al activarlo, la app también se oculta en «recientes» y en las capturas de pantalla.</div>
         </div>
+        <section class="danger-zone" aria-labelledby="dangerZoneTitle">
+          <h3 class="danger-zone-title" id="dangerZoneTitle">⚠ Zona peligrosa</h3>
+          <p class="xs muted mb-2">Borra tus datos actuales y vuelve a los datos base. Antes se guarda una copia automática.</p>
+          <div class="flex flex-wrap gap-2">
+            <button class="btn btn-sm btn-danger" onclick="resetDefaultState()">↺ Restablecer Datos Base</button>
+            <button class="btn btn-sm btn-ghost hidden" id="btnRecoverPreReset" onclick="recoverPreResetCopy()">Recuperar copia previa</button>
+          </div>
+          <div class="xs muted hidden" id="preResetInfo" style="margin-top:0.35rem;"></div>
+        </section>
       </div>
 
       <div class="grid grid-2-lg">
@@ -2815,14 +2855,57 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
       setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 250); }, 2500);
     }
 
+    // Toast con «Deshacer»: el borrado ya está hecho; onUndo lo revierte si se pulsa en `ms`.
+    function toastUndo(msg, onUndo, { icon = '🗑️', ms = 5000 } = {}) {
+      const box = document.getElementById('toastBox');
+      const el = document.createElement('div');
+      el.className = 'toast-item toast-undo';
+      el.setAttribute('role', 'status');
+      el.innerHTML = `<span>${icon}</span><span>${escapeHtml(msg)}</span><button type="button" class="toast-undo-btn">Deshacer</button>`;
+      let done = false;
+      const dismiss = () => { if (done) return; done = true; clearTimeout(timer); el.style.opacity = '0'; setTimeout(() => el.remove(), 250); };
+      const timer = setTimeout(dismiss, ms);
+      el.querySelector('button').addEventListener('click', () => {
+        if (done) return;
+        dismiss();
+        try { onUndo(); toast('Restaurado', '↺'); } catch (e) { console.error(e); toast('No se pudo deshacer', '⚠️'); }
+      });
+      box.appendChild(el);
+    }
+
+    // Modales: el gesto/botón atrás y Esc cierran el modal en vez de salir de la app.
+    // Al abrir se apila una entrada de historial; al cerrar desde la UI se consume.
+    let modalHistoryEntry = false, modalIgnoreNextPop = false;
+    function isModalOpen() { return !document.getElementById('modalHost').classList.contains('hidden'); }
+
     function openModal({ badge = 'Investor OS', title = '', body = '', foot = '' }) {
       document.getElementById('modalBadge').textContent = badge;
       document.getElementById('modalTitle').textContent = title;
       document.getElementById('modalBody').innerHTML = body;
-      document.getElementById('modalFoot').innerHTML = foot || `<button class="btn btn-btc btn-sm" onclick="closeModal()">Cerrar</button>`;
+      document.getElementById('modalFoot').innerHTML = foot || `<button class="btn btn-ghost btn-sm" onclick="closeModal()">Cerrar</button>`;
       document.getElementById('modalHost').classList.remove('hidden');
+      if (!modalHistoryEntry) {
+        try { history.pushState({ ioModal: true }, ''); modalHistoryEntry = true; } catch (e) {}
+      }
     }
-    function closeModal() { document.getElementById('modalHost').classList.add('hidden'); pendingRestore = null; restoreDecisionPending = false; }
+    function hideModal() { document.getElementById('modalHost').classList.add('hidden'); pendingRestore = null; restoreDecisionPending = false; }
+    function closeModal() {
+      hideModal();
+      // Diferido: si el mismo gesto abre otro modal (p. ej. «← Volver»), se reutiliza la entrada.
+      setTimeout(() => {
+        if (isModalOpen() || !modalHistoryEntry) return;
+        modalHistoryEntry = false;
+        if (history.state && history.state.ioModal) { modalIgnoreNextPop = true; history.back(); }
+      }, 0);
+    }
+    try { if (history.state && history.state.ioModal) history.replaceState(null, ''); } catch (e) {}
+    window.addEventListener('popstate', () => {
+      if (modalIgnoreNextPop) { modalIgnoreNextPop = false; return; }
+      if (modalHistoryEntry) { modalHistoryEntry = false; if (isModalOpen()) hideModal(); }
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && isModalOpen()) { e.preventDefault(); e.stopImmediatePropagation(); closeModal(); }
+    }, true);
 
     // Raw formatters (always unmasked, used for market prices & inputs)
     const fmtUSD = v => (Number(v) < 0 ? '-$' : '$') + Math.abs(Number(v) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -3456,7 +3539,7 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
       const pctCell = (lbl, val) => `<div class="glass-inner text-center"><div class="xs muted">${lbl}</div><div class="bold small ${val >= 0 ? 'c-emerald' : 'c-crimson'}">${fmtPct(val)}</div></div>`;
       const footBtns = spotId
         ? `<div class="flex gap-1"><button class="btn btn-glass btn-sm" onclick="openSubtractTokenModal('${spotId}')">${ICONS_S7.minus} <span>Restar</span></button><button class="btn btn-glass btn-sm" onclick="openEditSpotModal('${spotId}')">${ICONS_S7.pen} <span>Editar</span></button><button class="btn btn-crimson btn-sm" onclick="deleteSpotToken('${spotId}', true)">${ICONS_S7.trash} <span>Eliminar</span></button></div><button class="btn btn-btc btn-sm" onclick="openAddTokenModal('${c.id}')">+ Comprar más</button>`
-        : `<button class="btn btn-glass btn-sm" onclick="closeModal()">Cerrar</button><button class="btn btn-btc btn-sm" onclick="openAddTokenModal('${c.id}')">+ Añadir / Comprar</button>`;
+        : `<button class="btn btn-ghost btn-sm" onclick="closeModal()">Cerrar</button><button class="btn btn-btc btn-sm" onclick="openAddTokenModal('${c.id}')">+ Añadir / Comprar</button>`;
 
       openModal({
         badge: `CoinGecko · Rank #${c.market_cap_rank || '—'}`,
@@ -4029,11 +4112,23 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
     }
 
     function deleteWealthSnapshot(id) {
-      state.wealthSnapshots = (state.wealthSnapshots || []).filter(s => s.id !== id);
+      const list = state.wealthSnapshots || [];
+      const idx = list.findIndex(s => s.id === id);
+      if (idx < 0) return;
+      const removed = list[idx];
+      state.wealthSnapshots = list.filter(s => s.id !== id);
       saveState(true);
       renderResumen();
       openWealthHistoryModal();
-      toast('Registro eliminado', '🗑️');
+      const historyTitle = document.getElementById('modalTitle').textContent;
+      toastUndo('Registro eliminado', () => {
+        const cur = state.wealthSnapshots || (state.wealthSnapshots = []);
+        if (cur.some(s => s.id === removed.id)) return;
+        cur.splice(Math.min(idx, cur.length), 0, removed);
+        saveState(true);
+        renderResumen();
+        if (isModalOpen() && document.getElementById('modalTitle').textContent === historyTitle) openWealthHistoryModal();
+      });
     }
 
     // =========================================================================
@@ -4341,8 +4436,16 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
     }
 
     function deleteSpotToken(id, fromModal = false) {
+      const idx = state.spot.findIndex(x => x.id === id);
+      if (idx < 0) return;
+      const removed = state.spot[idx];
       state.spot = state.spot.filter(x => x.id !== id);
-      saveState(true); if (fromModal) closeModal(); renderAll(); toast('Token eliminado', '🗑️');
+      saveState(true); if (fromModal) closeModal(); renderAll();
+      toastUndo(`${removed.ticker || removed.name || 'Token'} eliminado`, () => {
+        if (state.spot.some(x => x.id === removed.id)) return;
+        state.spot.splice(Math.min(idx, state.spot.length), 0, removed);
+        saveState(true); renderAll();
+      });
     }
 
     function defiApyOptions(d) {
@@ -5028,7 +5131,7 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
           </div>`,
         foot: `
           <button type="button" class="btn-del-pool" onclick="deletePoolConfirm('${p.id}')">${ICONS_S7.trash} <span>Eliminar Pool</span></button>
-          <button type="button" class="btn btn-btc" onclick="closeModal()">Cerrar</button>`
+          <button type="button" class="btn btn-ghost" onclick="closeModal()">Cerrar</button>`
       });
     }
 
@@ -5572,7 +5675,18 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
       document.getElementById('noteText').value = '';
       saveState(true); renderNotes(); toast('Nota guardada');
     }
-    function deleteNote(id) { state.notes = state.notes.filter(n => n.id !== id); saveState(true); renderNotes(); }
+    function deleteNote(id) {
+      const idx = state.notes.findIndex(n => n.id === id);
+      if (idx < 0) return;
+      const removed = state.notes[idx];
+      state.notes = state.notes.filter(n => n.id !== id);
+      saveState(true); renderNotes();
+      toastUndo('Nota eliminada', () => {
+        if (state.notes.some(n => n.id === removed.id)) return;
+        state.notes.splice(Math.min(idx, state.notes.length), 0, removed);
+        saveState(true); renderNotes();
+      });
+    }
 
     // ===================== EXPORTAR / IMPORTAR TODOS LOS DATOS =====================
     // Formato 2: un único archivo .json con todos los datos y ajustes.
@@ -5793,12 +5907,54 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
       else fetchCoinGeckoMarkets(null, false);
     }
 
+    // Zona peligrosa: confirmación escrita + copia automática antes de restablecer.
+    const PRE_RESET_KEY = 'investor_os_v4_9_pre_reset_backup';
     function resetDefaultState() {
+      const st = state, snaps = (st.wealthSnapshots || []).length, notes = (st.notes || []).length;
+      const n = (k, one, many) => `<strong>${k}</strong> ${k === 1 ? one : many}`;
       openModal({
-        badge: 'Confirmar', title: '↺ ¿Restablecer datos base?',
-        body: `<p class="small">Se restaurarán tus 3 wallets iniciales, posiciones y configuración por defecto.</p>`,
-        foot: `<button class="btn btn-glass btn-sm" onclick="closeModal()">Cancelar</button><button class="btn btn-crimson btn-sm" onclick="state=getDefaultState();saveState(true);closeModal();syncRetInputs();renderAll();toast('Datos restablecidos','↺');">Restablecer</button>`
+        badge: 'Zona peligrosa', title: '↺ ¿Restablecer datos base?',
+        body: `<p class="small">Se borrarán tus datos actuales (${n(st.wallets.length, 'wallet', 'wallets')}, ${n(st.spot.length, 'posición spot', 'posiciones spot')}, ${n(snaps, 'registro de patrimonio', 'registros de patrimonio')} y ${n(notes, 'nota', 'notas')}) y se cargarán los datos base.</p>
+               <p class="small" style="margin-top:0.5rem;">Antes se guarda una copia automática de lo actual${Native ? ' (archivo de copia de seguridad y en la app)' : ' en la app'}, que podrás recuperar desde esta misma sección.</p>
+               <label class="field-label" for="resetConfirmInput" style="margin-top:0.8rem;">Escribe <strong>RESTABLECER</strong> para confirmar</label>
+               <input id="resetConfirmInput" class="input reset-confirm-input" autocomplete="off" autocapitalize="characters" spellcheck="false"
+                      oninput="document.getElementById('btnConfirmReset').disabled = this.value.trim().toUpperCase() !== 'RESTABLECER'" />`,
+        foot: `<button class="btn btn-ghost btn-sm" onclick="closeModal()">Cancelar</button><button class="btn btn-crimson btn-sm" id="btnConfirmReset" disabled onclick="executeResetDefaultState()">Restablecer</button>`
       });
+    }
+
+    function executeResetDefaultState() {
+      const input = document.getElementById('resetConfirmInput');
+      if (!input || input.value.trim().toUpperCase() !== 'RESTABLECER') return;
+      const text = buildExport(true);
+      let savedLocal = false, savedFile = false;
+      try { localStorage.setItem(PRE_RESET_KEY, JSON.stringify({ at: Date.now(), text })); savedLocal = true; } catch (e) {}
+      try { if (Native) { const r = JSON.parse(Native.saveBackup(backupFileName('InvestorOS_antes_de_restablecer'), text)); savedFile = !!(r && r.ok); } } catch (e) {}
+      if (!savedLocal && !savedFile) {
+        toast('No se pudo guardar la copia previa. No se ha restablecido nada: exporta tus datos primero.', '⚠️');
+        return;
+      }
+      const previous = state;
+      state = getDefaultState(); saveState(true);
+      closeModal(); syncRetInputs(); renderAll(); renderPreResetInfo();
+      toastUndo('Datos restablecidos', () => {
+        state = previous; saveState(true); syncRetInputs(); renderAll();
+      }, { icon: '↺' });
+    }
+
+    function readPreResetCopy() {
+      try { const c = JSON.parse(localStorage.getItem(PRE_RESET_KEY) || 'null'); return c && c.text ? c : null; } catch (e) { return null; }
+    }
+    function renderPreResetInfo() {
+      const c = readPreResetCopy(), btn = document.getElementById('btnRecoverPreReset'), info = document.getElementById('preResetInfo');
+      if (!btn || !info) return;
+      btn.classList.toggle('hidden', !c); info.classList.toggle('hidden', !c);
+      if (c) info.textContent = 'Copia automática del ' + new Date(c.at).toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' });
+    }
+    function recoverPreResetCopy() {
+      const c = readPreResetCopy();
+      if (!c) { toast('No hay copia previa guardada', '🟡'); renderPreResetInfo(); return; }
+      askRestore(c.text, 'copia automática previa al restablecimiento');
     }
 
     // =========================================================================
@@ -6196,6 +6352,7 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
 
     function renderAll() {
       updateBackupReminderUI();
+      renderPreResetInfo();
       try { recordTokenSnapshot(); evaluateRiskAlerts(); } catch (e) { console.error(e); }
       if (activeTab === 'resumen') { renderResumen(); renderAccumulation(); renderCycle(); }
       if (activeTab === 'wallets') renderWalletView();
