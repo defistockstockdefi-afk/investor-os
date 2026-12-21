@@ -1587,6 +1587,16 @@
     .pick-list .pk-sw { width:34px; height:22px; border-radius:7px; flex-shrink:0; border:1px solid var(--glass-border); }
     .pick-list small { display:block; color:var(--text-secondary); font-size:.75rem; }
     @media (max-width:380px) { .hdr-name .c-btc { display:none; } .btcw { padding:0 7px; gap:6px; } }
+    /* Ronda 2: los botones de cabecera crecieron (36 px); se recupera ancho para el widget
+       sin bajar tipografía: huecos más ajustados y la versión se oculta en móviles. */
+    @media (max-width:440px) {
+      .hdr-row { gap:5px; }
+      .hdr-name .c-btc { display:none; }
+      .btcw { padding:0 6px; gap:5px; }
+      .btcw:has(.btcw-dots) { padding-right:11px; }
+    }
+    /* En pantallas aún más estrechas el icono del widget es decorativo: cede su sitio al texto. */
+    @media (max-width:380px) { .btcw-ico { display:none; } }
   </style>
 <style id="skin-mempool">
 html[data-skin="mempool"] {--bg-base:#11131f; --glass-bg:#1b1e33; --glass-bg-strong:rgba(17,19,31,.95); --glass-border:#2b2f4d; --glass-shadow:0 6px 0 #0b0c16, 0 18px 30px -16px rgba(0,0,0,.8);
