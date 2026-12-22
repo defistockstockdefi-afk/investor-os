@@ -431,8 +431,11 @@
     }
     html { overscroll-behavior-y: contain; }
     button, a, label, .b-nav-btn, .ticker-chip { touch-action: manipulation; }
+    /* Ronda 4 · A8: con «reducir movimiento» se quita el desplazamiento, no el feedback.
+       Las animaciones se paran; las transiciones solo conservan fundidos y cambios de color. */
     @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+      *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important;
+        transition-property: opacity, color, background-color, border-color, box-shadow, filter !important; }
     }
 
     /* Canvas & Achievement Banner */
@@ -1405,12 +1408,12 @@
     .cy-bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; background: var(--text-secondary); }
     .cy-bar b { position: absolute; top: -3px; bottom: -3px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--btc); }
     .rk-alert.hit { background: color-mix(in srgb, var(--btc) 18%, transparent); color: var(--btc); }
-    [data-theme="light"] .rk-alert.hit { color: #6b6608; }
+    [data-theme="light"] .rk-alert.hit { color: #645f07; }
     .rk-alert.buy { background: color-mix(in srgb, #3b82f6 16%, transparent); color: #60a5fa; }
     [data-theme="light"] .rk-alert.buy { color: #1d4ed8; }
     .rk-fix { margin-top: 6px; padding: 0.45rem 0.6rem; border-radius: 10px; font-size: 0.75rem; background: color-mix(in srgb, var(--btc) 12%, transparent); }
     .rk-fix b { color: var(--btc); }
-    [data-theme="light"] .rk-fix b { color: #6b6608; }
+    [data-theme="light"] .rk-fix b { color: #645f07; }
     .sp-row { display: grid; grid-template-columns: 22px minmax(0, 0.7fr) minmax(0, 1fr) minmax(0, 1.1fr) auto 36px; gap: 8px; align-items: end;
       padding: 0.55rem 0; border-bottom: 1px solid var(--glass-border); }
     .sp-row.done { opacity: 0.55; }
@@ -1536,6 +1539,28 @@
     html.hdr-compact #btcWidget { display:none; }
     html.hdr-compact .hdr-tools { margin-left:auto; }
     .fit-probe { position:absolute; visibility:hidden; pointer-events:none; width:10rem; height:0; overflow:hidden; }
+
+    /* ===== Ronda 4 ===== */
+    .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0 0 0 0); clip-path:inset(50%); white-space:nowrap; border:0; }
+    /* R2: área táctil de ~44 px en los botones pequeños, sin cambiar su tamaño visible */
+    .btn-sm, .pill-btn, .wallet-pill, .wallet-subtab-btn, .period-tab-btn, .rk-chip, .btn-gear-circle { position:relative; }
+    .btn-sm::after, .pill-btn::after, .wallet-pill::after, .wallet-subtab-btn::after, .period-tab-btn::after, .rk-chip::after {
+      content:""; position:absolute; inset:-8px -2px; border-radius:inherit; }
+    .btn-gear-circle { z-index:1; }
+    .btn-gear-circle::after { content:""; position:absolute; inset:-5px; border-radius:50%; }
+    /* La fila de wallets desplaza en horizontal y recortaría el área táctil: se le da hueco y se compensa con margen */
+    #walletPillsRow { padding:10px 0 12px; margin-top:-8px; margin-bottom:calc(.65rem - 8px); }
+    /* Las subpestañas recortan el texto con «…»: el recorte deja 8 px de margen para el área táctil */
+    .wallet-subtab-btn { overflow:clip; overflow-clip-margin:8px; }
+    /* X1: tablas y cuerpos de modal desplazables, alcanzables con teclado (tabindex lo pone fitLayout) */
+    .table-wrap[tabindex]:focus-visible, #modalBody[tabindex]:focus-visible { outline:2px solid var(--btc); outline-offset:2px; }
+    /* X2: el % de color dentro de una píldora o fase activa se mezcla con la tinta de la píldora: legible en todos los estilos */
+    .wallet-pill.active .c-crimson { color:color-mix(in srgb, var(--crimson) 50%, var(--pill-on-ink)); }
+    .wallet-pill.active .c-emerald { color:color-mix(in srgb, var(--emerald) 50%, var(--pill-on-ink)); }
+    .phase-btn.active .c-btc { color:var(--pill-on-ink); }
+    .wallet-pill:not(.active) .c-crimson { color:color-mix(in srgb, var(--crimson) 85%, var(--text-primary)); }
+    /* Banner de logros: sin animar mientras está fuera de pantalla */
+    #goalBanner:not(.show)::after { animation:none; }
 
     /* ===== Ronda 2 · F4: estado sin conexión ===== */
     .offline-banner { display:flex; align-items:center; gap:.5rem; margin:.45rem 0 .1rem; padding:.45rem .75rem; border-radius:12px;
@@ -1725,6 +1750,17 @@ html[data-skin="ledger"] .fab {border-radius:10px;}
 html[data-skin="ledger"] .prog-fill {background:var(--btc);}
 html[data-skin="ledger"] .prog-fill::after {display:none;}
 html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); color:var(--bg-base);}
+/* ===== Ronda 4 · T3: contraste de los estilos alternativos (mismo tono, ≥ 4,5:1 sobre sus superficies) ===== */
+html[data-skin="mempool"] {--text-muted:#8489ab;}
+html[data-skin="eter"] {--text-muted:#918db9;}
+html[data-skin="sol"] {--text-muted:#83839c;}
+html[data-skin="mint"] {--text-muted:#6b9e92;}
+html[data-skin="ledger"] {--text-muted:#81868b;}
+html[data-skin="mempool"][data-theme="light"] {--text-muted:#666b9b; --btc:#985604; --emerald:#1f7848; --crimson:#cf0019;}
+html[data-skin="eter"][data-theme="light"] {--text-muted:#6d66a8; --emerald:#047653; --crimson:#c61a3f;}
+html[data-skin="sol"][data-theme="light"] {--text-muted:#6e688c; --btc:#077346; --emerald:#08774a; --crimson:#cc0034;}
+html[data-skin="mint"][data-theme="light"] {--text-muted:#50756c; --btc:#0b7560; --emerald:#0b7560; --crimson:#ce0000;}
+html[data-skin="ledger"][data-theme="light"] {--text-muted:#6d6f73; --emerald:#1b7740; --crimson:#ba372a;}
 </style>
 
 </head>
@@ -1863,10 +1899,10 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
   </script>
 
   <!-- ANIMATION CANVAS -->
-  <canvas id="fxCanvas"></canvas>
+  <canvas id="fxCanvas" aria-hidden="true"></canvas>
 
   <!-- METALLIC ACHIEVEMENT BANNER -->
-  <div id="goalBanner">
+  <div id="goalBanner" aria-hidden="true">
     <div class="goal-icon" id="goalBannerIcon">🏆</div>
     <div>
       <div class="xs bold" style="color:#E8E32B;letter-spacing:0.05em;text-transform:uppercase;" id="goalBannerTitle">Meta Alcanzada</div>
@@ -1876,6 +1912,7 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
 
   <!-- TOAST CONTAINER -->
   <div id="toastBox" role="status" aria-live="polite"></div>
+  <div id="srAnnounce" class="sr-only" role="status" aria-live="polite"></div>
 
   <!-- TOP LIVE TICKER -->
   <div class="ticker-bar">
@@ -1895,36 +1932,36 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
         </div>
         <button class="btcw" id="btcWidget" type="button" title="Toca para cambiar de vista · mantén pulsado para elegir"></button>
         <div class="hdr-tools">
-          <button class="header-sq-btn hdr-mini" id="btnDiscreteToggle" title="Modo Discreto (ocultar saldos)">
+          <button class="header-sq-btn hdr-mini" id="btnDiscreteToggle" title="Modo Discreto (ocultar saldos)" aria-label="Modo discreto: ocultar saldos" aria-pressed="false">
             <svg id="discreteSvg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
               <circle cx="12" cy="12" r="3"></circle>
             </svg>
           </button>
-          <button class="header-sq-btn hdr-mini" id="btnHdrMore" title="Más opciones" aria-expanded="false">
+          <button class="header-sq-btn hdr-mini" id="btnHdrMore" title="Más opciones" aria-label="Más opciones" aria-expanded="false" aria-controls="hdrPop">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.3"></circle><circle cx="12" cy="12" r="1.3"></circle><circle cx="19" cy="12" r="1.3"></circle></svg>
             <span class="hdr-live-dot"></span>
           </button>
           <div class="hdr-pop" id="hdrPop">
-            <button class="header-sq-btn hdr-mini" id="btnRefresh" title="Actualizar precios">
+            <button class="header-sq-btn hdr-mini" id="btnRefresh" title="Actualizar precios" aria-label="Actualizar precios">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"></path><path d="M20 4v7h-7"></path></svg>
             </button>
             <label class="header-sq-btn hdr-mini hdr-live" title="En vivo (cada 15s)">
-              <input type="checkbox" id="liveToggle" />
+              <input type="checkbox" id="liveToggle" aria-label="Precios en vivo, cada 15 segundos" />
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4.5 13.5H11L10 22l8.5-11.5H12z"></path></svg>
               <span class="hdr-live-lbl">15s</span>
             </label>
-            <button class="header-sq-btn hdr-mini" id="btnThemeToggle" title="Claro / oscuro">
+            <button class="header-sq-btn hdr-mini" id="btnThemeToggle" title="Claro / oscuro" aria-label="Cambiar entre tema claro y oscuro">
               <svg id="themeSvg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="12" r="4"></circle>
                 <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
               </svg>
             </button>
-            <button class="header-sq-btn hdr-mini" id="btnSkin" title="Estilo (temas blockchain)">
+            <button class="header-sq-btn hdr-mini" id="btnSkin" title="Estilo (temas blockchain)" aria-label="Elegir estilo">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8.5 5v10L12 22l-8.5-5V7z"></path><path d="M12 22V12M20.5 7L12 12 3.5 7"></path></svg>
             </button>
-            <button class="header-sq-btn hdr-mini" id="btnWidgetPick" title="Elegir widget bitcoiner"><b style="font-size:.85rem">₿</b></button>
-            <button class="header-sq-btn hdr-mini" id="btnBgfx" title="Fondo animado">
+            <button class="header-sq-btn hdr-mini" id="btnWidgetPick" title="Elegir widget bitcoiner" aria-label="Elegir widget bitcoiner"><b style="font-size:.85rem" aria-hidden="true">₿</b></button>
+            <button class="header-sq-btn hdr-mini" id="btnBgfx" title="Fondo animado" aria-label="Fondo animado">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect><path d="M10 6.5h4M17.5 10v4"></path></svg>
             </button>
           </div>
@@ -2166,7 +2203,7 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
           <h2 style="font-size:1.15rem;font-weight:800;letter-spacing:-0.01em;">Wallets</h2>
           <div class="flex items-center gap-2">
             <button class="btn btn-btc btn-sm" style="border-radius:999px;padding:0.38rem 0.85rem;" onclick="openAddWalletQuick()">+ Nueva</button>
-            <button class="btn-gear-circle" onclick="openManageWalletsModal()" title="Gestionar Wallets">
+            <button class="btn-gear-circle" onclick="openManageWalletsModal()" title="Gestionar Wallets" aria-label="Gestionar wallets">
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="12" r="3"></circle>
                 <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
@@ -2814,6 +2851,9 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
       document.getElementById('goalBannerTitle').textContent = title;
       document.getElementById('goalBannerSub').textContent = sub;
       b.classList.add('show');
+      // El banner es visual (aria-hidden); el logro se anuncia aparte para el lector de pantalla.
+      const sr = document.getElementById('srAnnounce');
+      if (sr) { sr.textContent = ''; setTimeout(() => { sr.textContent = `${title}. ${sub}`; }, 50); }
       clearTimeout(goalTimer);
       goalTimer = setTimeout(() => b.classList.remove('show'), 4500);
 
@@ -2914,7 +2954,7 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
     function applyDiscreteUI() {
       const btn = document.getElementById('btnDiscreteToggle');
       const svg = document.getElementById('discreteSvg');
-      if (btn) btn.classList.toggle('active-discrete', discreteMode);
+      if (btn) { btn.classList.toggle('active-discrete', discreteMode); btn.setAttribute('aria-pressed', discreteMode ? 'true' : 'false'); }
       if (svg) {
         svg.innerHTML = discreteMode
           ? '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line>'
@@ -2972,6 +3012,7 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
       const wasHidden = host.classList.contains('hidden');
       host.classList.remove('hidden');
       if (wasHidden) modalTrapOn();
+      requestAnimationFrame(markScrollRegions);
       if (!modalHistoryEntry) {
         try { history.pushState({ ioModal: true }, ''); modalHistoryEntry = true; } catch (e) {}
       }
@@ -2982,6 +3023,25 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
       host.classList.add('hidden'); pendingRestore = null; restoreDecisionPending = false;
       if (wasOpen) modalTrapOff();
     }
+    // Ronda 4 · X1: una tabla o un cuerpo de modal que se desplaza debe poder enfocarse para moverlo con el teclado.
+    // Solo se marca si de verdad desborda, para no añadir paradas de Tab inútiles.
+    function markScrollRegions() {
+      document.querySelectorAll('.table-wrap, #modalBody').forEach(el => {
+        if (!el.getClientRects().length) return;
+        const scrolls = el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1;
+        if (scrolls && !el.hasAttribute('tabindex')) {
+          el.tabIndex = 0; el.setAttribute('role', 'region'); el.dataset.scrollFocus = '1';
+          if (el.id === 'modalBody') el.setAttribute('aria-labelledby', 'modalTitle');
+          else {
+            const t = el.closest('.glass-card')?.querySelector('.cc-t') || (el.closest('#modalHost') && document.getElementById('modalTitle'));
+            el.setAttribute('aria-label', 'Tabla' + (t ? ': ' + t.textContent.trim() : ''));
+          }
+        } else if (!scrolls && el.dataset.scrollFocus) {
+          ['tabindex', 'role', 'aria-label', 'aria-labelledby'].forEach(a => el.removeAttribute(a)); delete el.dataset.scrollFocus;
+        }
+      });
+    }
+    window.markScrollRegions = markScrollRegions;
     // Ronda 3 · A2: el foco entra en el diálogo, no sale de él con Tab y vuelve al botón que lo abrió.
     let modalReturnFocus = null;
     const MODAL_FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -6291,7 +6351,10 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
       const el = document.getElementById('btcWidget'); if (!el) return;
       let k = btcw.mode;
       if (k === 'auto') {
-        if (Date.now() - btcw.rotAt > 8000) { btcw.rotIdx = (btcw.rotIdx + (btcw.rotAt ? 1 : 0)) % BTCW_ROT.length; btcw.rotAt = Date.now(); }
+        // Ronda 4 · A7: no rota con «reducir movimiento» ni mientras tiene el foco o el ratón encima.
+        const hold = (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) || el.matches(':hover, :focus-visible');
+        if (hold && btcw.rotAt) btcw.rotAt = Date.now();
+        else if (Date.now() - btcw.rotAt > 8000) { btcw.rotIdx = (btcw.rotIdx + (btcw.rotAt ? 1 : 0)) % BTCW_ROT.length; btcw.rotAt = Date.now(); }
         k = BTCW_ROT[btcw.rotIdx];
       }
       const v = btcwView(k);
@@ -6299,7 +6362,9 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
       btcw.shown = k;
       const dots = btcw.mode === 'auto' ? `<span class="btcw-dots">${BTCW_ROT.map((x, i) => `<i class="${i === btcw.rotIdx ? 'on' : ''}"></i>`).join('')}</span>` : '';
       el.dataset.mode = k;
-      el.innerHTML = `<div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1" class="${fade.trim()}">${v.ico ? `<span class="btcw-ico">${v.ico}</span>` : ''}${v.html || `<div class="btcw-main"><div class="btcw-top">${v.top}</div><div class="btcw-sub">${v.sub || ''}</div></div>`}</div>${dots}${v.bar != null ? `<span class="btcw-bar" style="width:${Math.max(0, Math.min(100, v.bar)).toFixed(1)}%"></span>` : ''}`;
+      const html = `<div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1" class="${fade.trim()}">${v.ico ? `<span class="btcw-ico">${v.ico}</span>` : ''}${v.html || `<div class="btcw-main"><div class="btcw-top">${v.top}</div><div class="btcw-sub">${v.sub || ''}</div></div>`}</div>${dots}${v.bar != null ? `<span class="btcw-bar" style="width:${Math.max(0, Math.min(100, v.bar)).toFixed(1)}%"></span>` : ''}`;
+      // Ronda 4 · A7: solo se repinta si el contenido cambia (antes, cada segundo).
+      if (el.__btcwHtml !== html) { el.__btcwHtml = html; el.innerHTML = html; }
     }
     function setBtcwMode(k, silent) {
       btcw.mode = k; btcw.rotAt = 0; btcw.rotIdx = 0;
@@ -6537,9 +6602,13 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
       if (restoreDecisionPending) return;
       try { if (JSON.stringify(state) !== lastSavedJson) saveState(false); } catch (e) {}
     }
-    setInterval(autoSaveIfChanged, 1500);
+    // Ronda 4 · P1: la red de seguridad sigue, pero sin serializar todo el estado en cada pulsación.
+    // Una comprobación por ráfaga de interacción (400 ms tras la última) y una cada 4 s con la app visible;
+    // al ocultarse, cerrar o perder el foco se guarda en el acto (pagehide, blur y visibilitychange).
+    setInterval(() => { if (!document.hidden) autoSaveIfChanged(); }, 4000);
+    let autoSaveT = 0;
     ['input', 'change', 'click', 'submit', 'touchend'].forEach(ev =>
-      document.addEventListener(ev, () => setTimeout(autoSaveIfChanged, 250), true));
+      document.addEventListener(ev, () => { clearTimeout(autoSaveT); autoSaveT = setTimeout(autoSaveIfChanged, 400); }, true));
     window.addEventListener('pagehide', autoSaveIfChanged);
     window.addEventListener('blur', autoSaveIfChanged);
 
@@ -7908,6 +7977,7 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
       const now = card.classList.contains('cc-closed');
       setOpen(card, bar, now, true);
       fold[key] = now; saveFold();
+      if (window.fitLayout) window.fitLayout();
       try { haptic(5); } catch (e) {}
       if (now) {
         // Las gráficas necesitan su tamaño real: se redibujan al abrir.
@@ -7964,6 +8034,7 @@ html[data-skin="ledger"] .btc-emblem {border-radius:8px; background:var(--btc); 
     }
     const w = document.getElementById('btcWidget');
     if (w) root.classList.toggle('hdr-compact', w.getBoundingClientRect().width < 112);
+    if (window.markScrollRegions) window.markScrollRegions();
   }
   let fitRaf = 0, fitLate = 0;
   // Segunda medida al acabar las transiciones del menú (0,2 s): si cambia el tamaño de letra con la app abierta,

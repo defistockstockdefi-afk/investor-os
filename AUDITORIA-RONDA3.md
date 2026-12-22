@@ -197,3 +197,20 @@ Aplicados los cuatro P1 y A3–A6. T2 queda fuera por decisión del propietario.
   - En tema oscuro, el rojo de la píldora de wallet activa: 3,09:1.
   - El lienzo de animaciones y el banner de logros fuera de una región (`region`, impacto moderado).
 - Los skins alternativos en tema claro (Mempool, Éter, Sol, Mint, Ledger) tienen sus propios colores y no se han medido.
+
+## Estado tras la Ronda 4
+
+| Punto | Qué se ha hecho | Resultado medido (390×844) |
+|---|---|---|
+| R2 · botones pequeños | `.btn-sm`, `.pill-btn`, píldoras y subpestañas de wallet, `.period-tab-btn`, `.rk-chip` y engranaje con área táctil ampliada por pseudoelemento; el tamaño visible no cambia | Tocar 4–6 px por encima o por debajo acierta el botón; donde hay otro botón pegado se reparten el hueco |
+| A7 · widget bitcoiner | Solo se repinta si cambia el contenido; en modo automático no rota con «reducir movimiento», ni con foco o ratón encima | 1 repintado en 3 s (antes 3); con «reducir movimiento» no rota en 9 s |
+| P1 · autoguardado | Una comprobación por ráfaga de interacción (400 ms tras la última) y cada 4 s con la app visible; guardado inmediato al ocultar, cerrar o perder el foco | 2 serializaciones en 20 pulsaciones (antes ≈ 20) |
+| A8 · reducir movimiento | Las animaciones se paran, pero las transiciones conservan fundidos y cambios de color | 0 animaciones infinitas; el feedback de color se mantiene |
+| A9 · botones de icono | `aria-label` en los 8 controles de la cabecera y en el engranaje; `aria-pressed` en modo discreto | Todos con nombre accesible |
+| P2 · service worker | Solo se guardan en caché respuestas `ok`; caché `investor-os-v11` | — |
+| X1 · tablas desplazables | Las tablas y los cuerpos de modal que desbordan reciben `tabindex="0"`, `role="region"` y nombre; si no desbordan, nada | axe: 0 `scrollable-region-focusable` (incluido Rangos) |
+| X2 · % en píldoras | El rojo y el verde de las píldoras de wallet se mezclan con la tinta de la píldora | 0 fallos de contraste en oscuro |
+| X3 · lienzo y banner | `aria-hidden` en ambos; el logro se anuncia en una región `status` oculta | axe: 0 `region` |
+| T3 · skins alternativos | Mismos tonos, más profundos en claro y `--text-muted` más claro en oscuro, por skin | Contraste en las 5 pestañas: de 503 fallos a 0, en los 6 skins y los 2 temas |
+
+axe (WCAG 2.2 AA y buenas prácticas): **0 incidencias** en las 5 pestañas, en tema claro y oscuro, y en los 23 modales. La comparación de píxeles con `main` es idéntica en el skin por defecto; en Mempool claro solo cambian los colores corregidos. T2 (formato numérico) sigue fuera por decisión del usuario.
