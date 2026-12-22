@@ -211,6 +211,6 @@ Aplicados los cuatro P1 y A3–A6. T2 queda fuera por decisión del propietario.
 | X1 · tablas desplazables | Las tablas y los cuerpos de modal que desbordan reciben `tabindex="0"`, `role="region"` y nombre; si no desbordan, nada | axe: 0 `scrollable-region-focusable` (incluido Rangos) |
 | X2 · % en píldoras | El rojo y el verde de las píldoras de wallet se mezclan con la tinta de la píldora | 0 fallos de contraste en oscuro |
 | X3 · lienzo y banner | `aria-hidden` en ambos; el logro se anuncia en una región `status` oculta | axe: 0 `region` |
-| T3 · skins alternativos | Mismos tonos, más profundos en claro y `--text-muted` más claro en oscuro, por skin | Contraste en las 5 pestañas: de 503 fallos a 0, en los 6 skins y los 2 temas |
+| T3 · skins alternativos | Mismos tonos, más profundos en claro y `--text-muted` más claro en oscuro, por skin | Contraste en las 5 pestañas: de 540 fallos (503 en claro, 37 en oscuro) a 0, en los 6 skins |
 
 axe (WCAG 2.2 AA y buenas prácticas): **0 incidencias** en las 5 pestañas, en tema claro y oscuro, y en los 23 modales. La comparación de píxeles con `main` es idéntica en el skin por defecto; en Mempool claro solo cambian los colores corregidos. T2 (formato numérico) sigue fuera por decisión del usuario.
