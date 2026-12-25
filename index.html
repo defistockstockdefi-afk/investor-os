@@ -4695,9 +4695,33 @@ html[data-skin="ledger"][data-theme="light"] {--text-muted:#6d6f73; --emerald:#1
       if (!llamaListMem) await loadLlamaList(false).catch(() => null);
       openModal({
         badge: 'Editar DeFi / Lending', title: `✏️ ${d.proto} (${d.asset})`,
-        body: `<form onsubmit="saveEditDefi(event, '${d.id}')" class="grid grid-2"><div><label class="field-label" for="edVal">Valor Actual ($)</label><input id="edVal" type="number" step="any" class="input" value="${d.val}" required /></div><div><label class="field-label" for="edBase">Coste Base ($)</label><input id="edBase" type="number" step="any" class="input" value="${d.baseCost ?? d.val}" required /></div><div><label class="field-label" for="edApy">APY / Rendimiento</label><input id="edApy" class="input" value="${escapeHtml(d.apy || '')}" /></div><div><label class="field-label" for="edStatus">Estado</label><input id="edStatus" class="input" value="${escapeHtml(d.status || '')}" /></div><div style="grid-column:span 2;"><label class="field-label" for="edApySrc">APY en vivo (DefiLlama, sin dirección de wallet)</label><select id="edApySrc" class="select" onchange="document.getElementById('edApyIdWrap').style.display=this.value==='custom'?'':'none'"><option value="">No · usar el texto de arriba</option>${defiApyOptions(d)}<option value="custom" ${d.apySrc === 'llama' && d.apyId && !defiPoolCandidates(d, llamaListMem && llamaListMem.arr).some(p => p.pool === d.apyId) ? 'selected' : ''}>Otro ID de pool de DefiLlama…</option></select><div id="edApyIdWrap" style="margin-top:6px;${d.apySrc === 'llama' && d.apyId && !defiPoolCandidates(d, llamaListMem && llamaListMem.arr).some(p => p.pool === d.apyId) ? '' : 'display:none'}"><input id="edApyId" class="input" placeholder="ID de la pool (defillama.com/yields/pool/…)" value="${escapeHtml(d.apyId || '')}" /></div></div><div style="grid-column:span 2;"><button type="submit" class="btn btn-btc w-full">Guardar</button></div></form>`
+        body: `<form onsubmit="saveEditDefi(event, '${d.id}')" class="grid grid-2"><div><label class="field-label" for="edVal">Valor Actual ($)</label><input id="edVal" type="number" step="any" class="input" value="${d.val}" required /></div><div><label class="field-label" for="edBase">Coste Base ($)</label><input id="edBase" type="number" step="any" class="input" value="${d.baseCost ?? d.val}" required /></div><div><label class="field-label" for="edApy">APY / Rendimiento</label><input id="edApy" class="input" value="${escapeHtml(d.apy || '')}" /></div><div><label class="field-label" for="edStatus">Estado</label><input id="edStatus" class="input" value="${escapeHtml(d.status || '')}" /></div><div style="grid-column:span 2;"><label class="field-label" for="edApySrc">APY en vivo (DefiLlama, sin dirección de wallet)</label><select id="edApySrc" class="select" onchange="document.getElementById('edApyIdWrap').style.display=this.value==='custom'?'':'none'"><option value="">No · usar el texto de arriba</option>${defiApyOptions(d)}<option value="custom" ${d.apySrc === 'llama' && d.apyId && !defiPoolCandidates(d, llamaListMem && llamaListMem.arr).some(p => p.pool === d.apyId) ? 'selected' : ''}>Otro ID de pool de DefiLlama…</option></select><div id="edApyIdWrap" style="margin-top:6px;${d.apySrc === 'llama' && d.apyId && !defiPoolCandidates(d, llamaListMem && llamaListMem.arr).some(p => p.pool === d.apyId) ? '' : 'display:none'}"><input id="edApyId" class="input" placeholder="ID de la pool (defillama.com/yields/pool/…)" value="${escapeHtml(d.apyId || '')}" /></div></div><div style="grid-column:span 2;"><button type="submit" class="btn btn-btc w-full">Guardar</button></div></form>`,
+        foot: `<button type="button" class="btn-del-pool" onclick="deleteDefiConfirm('${d.id}')">${ICONS_S7.trash} <span>Eliminar posición</span></button>
+          <button type="button" class="btn btn-ghost" onclick="closeModal()">Cerrar</button>`
       });
     }
+    // Eliminar una posición de Lending / Colchón / Cold Storage (con confirmación)
+    function deleteDefiConfirm(id) {
+      const d = state.defi.find(x => x.id === id);
+      if (!d) return;
+      const val = defiLive(d).val;
+      openModal({
+        badge: 'Confirmar Borrado',
+        title: `🗑️ ¿Eliminar ${d.proto}?`,
+        body: `<p class="small">Se eliminará <strong>${escapeHtml(d.proto)} · ${escapeHtml(d.asset)}</strong> (${escapeHtml(getWalletById(d.walletId).code)}) de tus posiciones.</p>`
+          + (val > 0.005 ? `<p class="small c-amber mt-2">Todavía vale <strong>${dUSD(val)}</strong>: dejará de contar en tus totales. Si ese dinero sigue en otro sitio, apúntalo allí antes.</p>` : '')
+          + `<p class="xs muted mt-2">Los movimientos de pools que se pagaron desde aquí se conservan.</p>`,
+        foot: `<button class="btn btn-glass btn-sm" onclick="openEditDefiModal('${d.id}')">Cancelar</button><button class="btn btn-crimson btn-sm" onclick="executeDeleteDefi('${d.id}')">Sí, eliminar</button>`
+      });
+    }
+    function executeDeleteDefi(id) {
+      const d = state.defi.find(x => x.id === id);
+      if (!d) return;
+      state.defi = state.defi.filter(x => x.id !== id);
+      saveState(true); closeModal(); renderAll(); toast(`${d.proto} eliminada`, '🗑️');
+    }
+    window.deleteDefiConfirm = deleteDefiConfirm; window.executeDeleteDefi = executeDeleteDefi;
+
     function saveEditDefi(e, id) {
       e.preventDefault();
       const d = state.defi.find(x => x.id === id);
