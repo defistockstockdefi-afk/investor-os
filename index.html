@@ -1540,6 +1540,21 @@
     html.hdr-compact .hdr-tools { margin-left:auto; }
     .fit-probe { position:absolute; visibility:hidden; pointer-events:none; width:10rem; height:0; overflow:hidden; }
 
+    /* Aportar capital por cantidad de tokens */
+    #acForm[data-mode="usd"] .ac-tok-only, #acForm[data-mode="tok"] .ac-usd-only { display:none; }
+    .ac-tok { display:grid; grid-template-columns: 1.25fr 1fr; gap:.25rem .6rem; }
+    .ac-tok .ac-tok-usd { grid-column: 1 / -1; min-height:1em; }
+    .ac-tok .ac-fee-row { grid-column: 1 / -1; }
+    #acForm:not(.has-fees) .ac-fee-only { display:none; }
+    .ac-check { display:flex; align-items:flex-start; gap:.5rem; font-size:.8rem; color:var(--text-secondary); cursor:pointer; min-height:44px; padding-top:.2rem; }
+    .ac-check input { width:20px; height:20px; flex-shrink:0; accent-color:var(--btc); margin:0; }
+    .ac-feemode { border:1px solid var(--glass-border); border-radius:12px; padding:.5rem .75rem .7rem; margin:0; display:grid; gap:.35rem; }
+    .ac-feemode legend { padding:0 .3rem; margin:0; }
+    .ac-radio { display:flex; align-items:flex-start; gap:.55rem; cursor:pointer; min-height:44px; padding:.25rem 0; }
+    .ac-radio input { width:20px; height:20px; flex-shrink:0; accent-color:var(--btc); margin:.1rem 0 0; }
+    .ac-radio b { display:block; font-size:.85rem; }
+    .ac-radio small { display:block; font-size:12px; color:var(--text-secondary); line-height:1.35; }
+    #acForm.fee-done .ac-feenow-only { display:none; }
     /* ===== Ronda 4 ===== */
     .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0 0 0 0); clip-path:inset(50%); white-space:nowrap; border:0; }
     /* R2: área táctil de ~44 px en los botones pequeños, sin cambiar su tamaño visible */
@@ -5158,7 +5173,7 @@ html[data-skin="ledger"][data-theme="light"] {--text-muted:#6d6f73; --emerald:#1
 
       const typeLabels = {
         reinvest: 'Reinvertir Fees', feeToken: 'Fee Token', harvest: 'Cosecha 70/30',
-        capital: 'Aportar Capital', extract30: 'Extraer +30%'
+        capital: 'Aportar Capital', feeIn: 'Fees a la pool', valSync: 'Ajuste de valor', extract30: 'Extraer +30%'
       };
 
       const histHtml = (p.history || []).map(h => `
@@ -5497,33 +5512,171 @@ html[data-skin="ledger"][data-theme="light"] {--text-muted:#6d6f73; --emerald:#1
     function openAddPoolCapModal(id) {
       const p = state.defiStrategy.pools.find(x => x.id === id);
       if (!p) return;
+      // Precio de mercado de cada token (stables = 1). Si no hay precio, se deja vacío para escribirlo a mano.
+      const pxA = isStable(p.tokenA) ? 1 : priceOf(p.tokenA), pxB = isStable(p.tokenB) ? 1 : priceOf(p.tokenB);
+      const feeHave = sym => { const q = Number((p.feeTokens || {})[sym]) || 0; return q > 0 ? ` · registradas: ${fmtTok(q)}` : ''; };
+      const tokRow = (k, sym, px) => `
+            <div class="ac-tok">
+              <div><label class="field-label" for="acQty${k}">${escapeHtml(sym)} que añades (total)</label><input id="acQty${k}" type="number" step="any" min="0" inputmode="decimal" class="input" placeholder="0.0" oninput="acRecalc()" /></div>
+              <div><label class="field-label" for="acPx${k}">Precio ${escapeHtml(sym)} ($)</label><input id="acPx${k}" type="number" step="any" min="0" inputmode="decimal" class="input" value="${px > 0 ? +px.toPrecision(8) : ''}" placeholder="Precio $" oninput="acRecalc()" /></div>
+              <div class="ac-fee-only ac-fee-row"><label class="field-label" for="acFee${k}">De ellos, de fees${feeHave(sym)}</label><input id="acFee${k}" type="number" step="any" min="0" inputmode="decimal" class="input" placeholder="0.0" oninput="acRecalc()" /></div>
+              <div class="xs muted ac-tok-usd" id="acUsd${k}" aria-live="polite"></div>
+            </div>`;
       openModal({
         badge: 'Aportar Capital',
         title: `+ Aportar Capital a ${p.pair}`,
         body: `
-          <form onsubmit="submitAddPoolCap(event, '${p.id}')" class="grid">
-            <div><label class="field-label" for="acUsd">Capital propio de bolsillo ($)</label><input id="acUsd" type="number" step="any" min="0.01" class="input" value="50" required /></div>
+          <form onsubmit="submitAddPoolCap(event, '${p.id}')" class="grid" data-mode="usd" data-cur="${Number(p.currentVal) || 0}" data-sym-a="${escapeHtml(p.tokenA)}" data-sym-b="${escapeHtml(p.tokenB)}" id="acForm">
+            <div class="pill-switch" role="group" aria-label="Cómo indicar el aporte">
+              <button type="button" class="pill-btn active" id="acModeUsd" aria-pressed="true" onclick="acSetMode('usd')">Importe en $</button>
+              <button type="button" class="pill-btn" id="acModeTok" aria-pressed="false" onclick="acSetMode('tok')">Cantidad de tokens</button>
+            </div>
+            <div class="ac-usd-only"><label class="field-label" for="acUsd">Capital propio de bolsillo ($)</label><input id="acUsd" type="number" step="any" min="0.01" class="input" value="50" required oninput="acRecalc()" /></div>
+            <div class="ac-tok-only grid" style="gap:.6rem">
+              <label class="ac-check"><input type="checkbox" id="acHasFees" onchange="acToggleFees()" /> <span>Parte de esto son fees (se reinvierten sin contar como bolsillo)</span></label>
+              <fieldset class="ac-fee-only ac-feemode">
+                <legend class="field-label">Esas fees…</legend>
+                <label class="ac-radio"><input type="radio" name="acFeeMode" value="now" checked onchange="acRecalc()" /> <span><b>Regístralas ahora</b><small>Se apuntan como fees ganadas y reinvertidas en este paso. No las registres antes.</small></span></label>
+                <label class="ac-radio"><input type="radio" name="acFeeMode" value="done" onchange="acRecalc()" /> <span><b>Ya las registré</b><small>Ya están en «Tokens ganados en fees»: no se vuelven a sumar, solo se apunta qué parte eran fees.</small></span></label>
+                <div class="ac-feenow-only"><label class="field-label" for="acFeeDays">Días del periodo de esas fees</label><input id="acFeeDays" type="number" min="1" inputmode="numeric" class="input" value="${daysSinceLastFee(p)}" /></div>
+              </fieldset>
+              ${tokRow('A', p.tokenA, pxA)}
+              ${tokRow('B', p.tokenB, pxB)}
+              <div class="glass-inner grid" style="gap:.3rem">
+                <div class="ac-fee-only flex justify-between items-center gap-2"><span class="xs muted">De tu bolsillo</span><span class="xs text-right" id="acSplitPocket">$0.00</span></div>
+                <div class="ac-fee-only flex justify-between items-center gap-2"><span class="xs muted">De fees</span><span class="xs text-right" id="acSplitFees">$0.00</span></div>
+                <div class="flex justify-between items-center"><span class="xs muted">Total que entra en la pool</span><b id="acTokTotal">$0.00</b></div>
+              </div>
+              <div class="xs muted">Precio de mercado rellenado automáticamente; cámbialo si tu exchange muestra otro.</div>
+            </div>
             <div><label class="field-label" for="acPay">Pagar con</label><select id="acPay" class="select"></select></div>
+            <div><label class="field-label" for="acFinal">Valor en ${escapeHtml(p.proto || 'el exchange')} tras añadir ($) · opcional</label><input id="acFinal" type="number" step="any" min="0" inputmode="decimal" class="input" placeholder="Ej. ${(+(Number(p.currentVal) || 0).toFixed(2))}" oninput="acRecalc()" />
+              <div class="xs muted mt-1" id="acFinalHint">Si lo rellenas, la pool queda exactamente con ese valor.</div></div>
             <button type="submit" class="btn btn-btc w-full">Añadir Capital</button>
           </form>`,
         foot: `<button class="btn btn-glass btn-sm" onclick="openPoolDetail('${p.id}')">← Volver a la Pool</button>`
       });
       fillPaySelect('acPay', p.walletId, true);
     }
+    // Valor de cada token y total del aporte en modo «Cantidad de tokens»
+    function acTokVals() {
+      const n = id => Math.max(0, parseFloat(document.getElementById(id)?.value) || 0);
+      const hasFees = !!document.getElementById('acHasFees')?.checked;
+      const qA = n('acQtyA'), qB = n('acQtyB'), pA = n('acPxA'), pB = n('acPxB');
+      const fA = hasFees ? n('acFeeA') : 0, fB = hasFees ? n('acFeeB') : 0;
+      const oA = Math.max(0, qA - fA), oB = Math.max(0, qB - fB);   // de tu bolsillo
+      const feeMode = document.querySelector('input[name="acFeeMode"]:checked')?.value || 'now';
+      return { qA, qB, pA, pB, fA, fB, oA, oB, hasFees, feeMode, overA: fA > qA * (1 + 1e-9), overB: fB > qB * (1 + 1e-9),
+        uA: qA * pA, uB: qB * pB, total: qA * pA + qB * pB, pocket: oA * pA + oB * pB, fees: Math.min(fA, qA) * pA + Math.min(fB, qB) * pB };
+    }
+    function acRecalc() {
+      const v = acTokVals(), f = document.getElementById('acForm');
+      const sym = k => f?.dataset['sym' + k] || '';
+      const put = (k, q, px, u, fee, own, over) => { const el = document.getElementById('acUsd' + k); if (!el) return;
+        if (!(q > 0)) { el.textContent = ''; return; }
+        if (!(px > 0)) { el.textContent = 'Falta el precio'; return; }
+        if (over) { el.textContent = 'Las fees no pueden superar el total'; return; }
+        el.textContent = '≈ ' + fmtUSD(u) + (fee > 0 ? ` · bolsillo ${fmtTok(own)} ${sym(k)} + fees ${fmtTok(fee)} ${sym(k)}` : ''); };
+      put('A', v.qA, v.pA, v.uA, v.fA, v.oA, v.overA); put('B', v.qB, v.pB, v.uB, v.fB, v.oB, v.overB);
+      const set = (id, t) => { const el = document.getElementById(id); if (el) el.textContent = t; };
+      const tl = (a, b) => [a > 0 ? `${fmtTok(a)} ${sym('A')}` : '', b > 0 ? `${fmtTok(b)} ${sym('B')}` : ''].filter(Boolean).join(' + ');
+      set('acTokTotal', fmtUSD(v.total));
+      if (f) f.classList.toggle('fee-done', v.feeMode === 'done');
+      // Valor resultante estimado y aviso del ajuste si se escribe el valor real
+      const tok = f?.dataset.mode === 'tok', cur = Number(f?.dataset.cur) || 0;
+      const r2 = x => +x.toFixed(2);   // igual que al guardar
+      const add = tok ? r2(v.pocket) + (v.feeMode === 'now' ? r2(v.fees) : 0) : Math.max(0, parseFloat(document.getElementById('acUsd')?.value) || 0);
+      const fin = parseFloat(document.getElementById('acFinal')?.value);
+      set('acFinalHint', fin > 0 ? `Sin él quedaría en ${fmtUSD(cur + add)}; se apuntará un ajuste de ${(fin - cur - add >= 0 ? '+' : '') + fmtUSD(fin - cur - add)}.` : `Sin él quedará en ${fmtUSD(cur + add)}. Si lo rellenas, la pool queda exactamente con ese valor.`);
+      set('acSplitPocket', (tl(v.oA, v.oB) ? tl(v.oA, v.oB) + ' · ' : '') + fmtUSD(v.pocket));
+      set('acSplitFees', (tl(Math.min(v.fA, v.qA), Math.min(v.fB, v.qB)) ? tl(Math.min(v.fA, v.qA), Math.min(v.fB, v.qB)) + ' · ' : '') + fmtUSD(v.fees));
+    }
+    function acToggleFees() {
+      const f = document.getElementById('acForm'); if (!f) return;
+      f.classList.toggle('has-fees', !!document.getElementById('acHasFees').checked);
+      acRecalc();
+    }
+    function acSetMode(m) {
+      const f = document.getElementById('acForm'); if (!f) return;
+      f.dataset.mode = m;
+      document.getElementById('acModeUsd').classList.toggle('active', m === 'usd');
+      document.getElementById('acModeTok').classList.toggle('active', m === 'tok');
+      document.getElementById('acModeUsd').setAttribute('aria-pressed', m === 'usd');
+      document.getElementById('acModeTok').setAttribute('aria-pressed', m === 'tok');
+      // El importe en $ solo es obligatorio en su modo
+      document.getElementById('acUsd').required = m === 'usd';
+      acRecalc();
+      if (m === 'tok') setTimeout(() => document.getElementById('acQtyA')?.focus(), 30);
+    }
     function submitAddPoolCap(e, id) {
       e.preventDefault();
       const p = state.defiStrategy.pools.find(x => x.id === id);
       if (!p) return;
-      const usd = parseFloat(document.getElementById('acUsd').value) || 0;
-      if (usd <= 0) return;
-      const pay = payFrom(document.getElementById('acPay')?.value || 'none', p.walletId, usd);
-      if (!pay) { toast('No hay suficiente saldo ahí: elige otra fuente o «No descontar»', '⚠️'); return; }
-      p.baseCapital += usd; p.currentVal += usd;
+      const tokMode = document.getElementById('acForm')?.dataset.mode === 'tok';
+      let usd = 0, feeUsd = 0, tok = null;
+      if (tokMode) {
+        const v = acTokVals();
+        if (!(v.qA > 0 || v.qB > 0)) { toast('Escribe la cantidad de al menos un token', '⚠️'); return; }
+        if ((v.qA > 0 && !(v.pA > 0)) || (v.qB > 0 && !(v.pB > 0))) { toast('Falta el precio de algún token', '⚠️'); return; }
+        if (v.overA || v.overB) { toast('Las fees no pueden superar el total de ese token', '⚠️'); return; }
+        usd = +v.pocket.toFixed(2); feeUsd = +v.fees.toFixed(2);
+        tok = v;
+      } else usd = parseFloat(document.getElementById('acUsd').value) || 0;
+      const finalVal = parseFloat(document.getElementById('acFinal')?.value);
+      if (usd <= 0 && feeUsd <= 0) return;
+      const toks = (a, b) => [a > 0 ? `${fmtTok(a)} ${p.tokenA}` : '', b > 0 ? `${fmtTok(b)} ${p.tokenB}` : ''].filter(Boolean).join(' + ');
+      let pay = { key: 'none' };
+      if (usd > 0) {
+        pay = payFrom(document.getElementById('acPay')?.value || 'none', p.walletId, usd);
+        if (!pay) { toast('No hay suficiente saldo ahí: elige otra fuente o «No descontar»', '⚠️'); return; }
+      }
       p.history = p.history || [];
-      p.history.unshift({ id: 'h-' + Date.now(), date: todayLocal(), type: 'capital', days: 0, usd, pay, detail: pay.key !== 'none' ? 'Capital desde ' + pay.label : 'Capital propio' });
+      const now = Date.now(), msgs = [];
+      // 1) Parte de tu bolsillo: sube el Bolsillo Base y el valor de la pool
+      if (usd > 0) {
+        p.baseCapital += usd; p.currentVal += usd;
+        const src = pay.key !== 'none' ? 'Capital desde ' + pay.label : 'Capital propio';
+        const h = { id: 'h-' + now, date: todayLocal(), type: 'capital', days: 0, usd, pay, detail: src };
+        if (tok) {
+          if (tok.oA > 0) { h.tokSymA = p.tokenA; h.tokQtyA = tok.oA; h.tokPxA = tok.pA; }
+          if (tok.oB > 0) { h.tokSymB = p.tokenB; h.tokQtyB = tok.oB; h.tokPxB = tok.pB; }
+          h.detail = toks(tok.oA, tok.oB) + ' · ' + src;
+        }
+        p.history.unshift(h); msgs.push(`${dUSD(usd)} de bolsillo`);
+      }
+      // 2) Parte de fees
+      if (feeUsd > 0) {
+        const fA = Math.min(tok.fA, tok.qA), fB = Math.min(tok.fB, tok.qB);
+        let h2;
+        if (tok.feeMode === 'now') {
+          // Se registran aquí como fees ganadas y reinvertidas: suben fees, tokens y valor una sola vez (cuentan en el APY real)
+          const days = Math.max(1, parseInt(document.getElementById('acFeeDays')?.value, 10) || daysSinceLastFee(p));
+          p.feeTokens = p.feeTokens || {};
+          if (fA > 0) p.feeTokens[p.tokenA] = (Number(p.feeTokens[p.tokenA]) || 0) + fA;
+          if (fB > 0) p.feeTokens[p.tokenB] = (Number(p.feeTokens[p.tokenB]) || 0) + fB;
+          p.feesReinvUsd = (Number(p.feesReinvUsd) || 0) + feeUsd;
+          p.currentVal += feeUsd;
+          h2 = { id: 'h-' + (now + 1), date: todayLocal(), type: 'reinvest', days, usd: feeUsd, detail: toks(fA, fB) + ' · fees reinvertidas con aporte' };
+        } else {
+          // Ya registradas: su valor ya se sumó al registrarlas; solo se apunta qué parte del aporte eran fees
+          h2 = { id: 'h-' + (now + 1), date: todayLocal(), type: 'feeIn', days: 0, usd: feeUsd, valAdded: 0, detail: toks(fA, fB) + ' · fees ya registradas, reinvertidas' };
+        }
+        if (fA > 0) { h2.tokSymA = p.tokenA; h2.tokQtyA = fA; h2.tokPxA = tok.pA; }
+        if (fB > 0) { h2.tokSymB = p.tokenB; h2.tokQtyB = fB; h2.tokPxB = tok.pB; }
+        p.history.unshift(h2); msgs.push(`${dUSD(feeUsd)} de fees`);
+      }
+      // 3) Valor real de la posición (opcional): se apunta como ajuste para poder deshacerlo
+      if (finalVal > 0) {
+        const delta = +(finalVal - p.currentVal).toFixed(2);
+        if (Math.abs(delta) >= 0.01) {
+          p.currentVal = finalVal;
+          p.history.unshift({ id: 'h-' + (now + 2), date: todayLocal(), type: 'valSync', days: 0, usd: delta, detail: `Valor ajustado a ${fmtUSD(finalVal)} (${p.proto || 'exchange'})` });
+        }
+      }
       saveState(true); renderAll(); openPoolDetail(id);
-      toast(`+${dUSD(usd)} añadidos al Bolsillo Base`, '✅');
+      toast(`+${msgs.join(' + ')} en ${p.pair}`, '✅');
     }
+    window.acRecalc = acRecalc; window.acSetMode = acSetMode; window.acToggleFees = acToggleFees;
 
     function openHarvestPoolModal(id) {
       const p = state.defiStrategy.pools.find(x => x.id === id);
@@ -5596,6 +5749,10 @@ html[data-skin="ledger"][data-theme="light"] {--text-muted:#6d6f73; --emerald:#1
           p.feeTokens[h.tokSymB] = Math.max(0, p.feeTokens[h.tokSymB] - (Number(h.tokQtyB) || 0));
           if (p.feeTokens[h.tokSymB] <= 1e-9) delete p.feeTokens[h.tokSymB];
         }
+      } else if (h.type === 'feeIn') {
+        p.currentVal = Math.max(0, p.currentVal - (Number(h.valAdded) || 0));
+      } else if (h.type === 'valSync') {
+        p.currentVal = Math.max(0, p.currentVal - usd);
       } else if (h.type === 'capital') {
         p.baseCapital = Math.max(0, p.baseCapital - usd);
         p.currentVal = Math.max(0, p.currentVal - usd);
