@@ -1548,6 +1548,7 @@
     #acForm:not(.has-fees) .ac-fee-only { display:none; }
     .ac-check { display:flex; align-items:flex-start; gap:.5rem; font-size:.8rem; color:var(--text-secondary); cursor:pointer; min-height:44px; padding-top:.2rem; }
     .ac-check input { width:20px; height:20px; flex-shrink:0; accent-color:var(--btc); margin:0; }
+    #mvBox [hidden] { display:none !important; }
     .ac-feemode { border:1px solid var(--glass-border); border-radius:12px; padding:.5rem .75rem .7rem; margin:0; display:grid; gap:.35rem; }
     .ac-feemode legend { padding:0 .3rem; margin:0; }
     .ac-radio { display:flex; align-items:flex-start; gap:.55rem; cursor:pointer; min-height:44px; padding:.25rem 0; }
@@ -4695,9 +4696,105 @@ html[data-skin="ledger"][data-theme="light"] {--text-muted:#6d6f73; --emerald:#1
       if (!llamaListMem) await loadLlamaList(false).catch(() => null);
       openModal({
         badge: 'Editar DeFi / Lending', title: `✏️ ${d.proto} (${d.asset})`,
-        body: `<form onsubmit="saveEditDefi(event, '${d.id}')" class="grid grid-2"><div><label class="field-label" for="edVal">Valor Actual ($)</label><input id="edVal" type="number" step="any" class="input" value="${d.val}" required /></div><div><label class="field-label" for="edBase">Coste Base ($)</label><input id="edBase" type="number" step="any" class="input" value="${d.baseCost ?? d.val}" required /></div><div><label class="field-label" for="edApy">APY / Rendimiento</label><input id="edApy" class="input" value="${escapeHtml(d.apy || '')}" /></div><div><label class="field-label" for="edStatus">Estado</label><input id="edStatus" class="input" value="${escapeHtml(d.status || '')}" /></div><div style="grid-column:span 2;"><label class="field-label" for="edApySrc">APY en vivo (DefiLlama, sin dirección de wallet)</label><select id="edApySrc" class="select" onchange="document.getElementById('edApyIdWrap').style.display=this.value==='custom'?'':'none'"><option value="">No · usar el texto de arriba</option>${defiApyOptions(d)}<option value="custom" ${d.apySrc === 'llama' && d.apyId && !defiPoolCandidates(d, llamaListMem && llamaListMem.arr).some(p => p.pool === d.apyId) ? 'selected' : ''}>Otro ID de pool de DefiLlama…</option></select><div id="edApyIdWrap" style="margin-top:6px;${d.apySrc === 'llama' && d.apyId && !defiPoolCandidates(d, llamaListMem && llamaListMem.arr).some(p => p.pool === d.apyId) ? '' : 'display:none'}"><input id="edApyId" class="input" placeholder="ID de la pool (defillama.com/yields/pool/…)" value="${escapeHtml(d.apyId || '')}" /></div></div><div style="grid-column:span 2;"><button type="submit" class="btn btn-btc w-full">Guardar</button></div></form>`
+        body: `<form onsubmit="saveEditDefi(event, '${d.id}')" class="grid grid-2"><div><label class="field-label" for="edVal">Valor Actual ($)</label><input id="edVal" type="number" step="any" class="input" value="${d.val}" required /></div><div><label class="field-label" for="edBase">Coste Base ($)</label><input id="edBase" type="number" step="any" class="input" value="${d.baseCost ?? d.val}" required /></div><div><label class="field-label" for="edApy">APY / Rendimiento</label><input id="edApy" class="input" value="${escapeHtml(d.apy || '')}" /></div><div><label class="field-label" for="edStatus">Estado</label><input id="edStatus" class="input" value="${escapeHtml(d.status || '')}" /></div><div style="grid-column:span 2;"><label class="field-label" for="edApySrc">APY en vivo (DefiLlama, sin dirección de wallet)</label><select id="edApySrc" class="select" onchange="document.getElementById('edApyIdWrap').style.display=this.value==='custom'?'':'none'"><option value="">No · usar el texto de arriba</option>${defiApyOptions(d)}<option value="custom" ${d.apySrc === 'llama' && d.apyId && !defiPoolCandidates(d, llamaListMem && llamaListMem.arr).some(p => p.pool === d.apyId) ? 'selected' : ''}>Otro ID de pool de DefiLlama…</option></select><div id="edApyIdWrap" style="margin-top:6px;${d.apySrc === 'llama' && d.apyId && !defiPoolCandidates(d, llamaListMem && llamaListMem.arr).some(p => p.pool === d.apyId) ? '' : 'display:none'}"><input id="edApyId" class="input" placeholder="ID de la pool (defillama.com/yields/pool/…)" value="${escapeHtml(d.apyId || '')}" /></div></div><div style="grid-column:span 2;"><button type="submit" class="btn btn-btc w-full">Guardar</button></div></form>`,
+        foot: `<button type="button" class="btn-del-pool" onclick="deleteDefiConfirm('${d.id}')">${ICONS_S7.trash} <span>Eliminar posición</span></button>
+          <button type="button" class="btn btn-ghost" onclick="closeModal()">Cerrar</button>`
       });
     }
+    // ---- Cerrar una posición o pool sin perder su valor: se traspasa a otra posición (no es una venta) ----
+    // Destinos: posiciones sin deuda (colchones, stables, cold storage) o una posición líquida nueva.
+    function moveDestinations(walletId, excludeId) {
+      return state.defi
+        .filter(d => d.id !== excludeId && !(Number(d.debt) > 0))
+        .map(d => ({ key: 'defi:' + d.id, d, same: d.walletId === walletId, label: `${getWalletById(d.walletId).code} · ${d.proto} · ${d.asset}` }))
+        .sort((a, b) => (b.same - a.same) || (isStableAsset(b.d.asset) - isStableAsset(a.d.asset)));
+    }
+    function isStableAsset(asset) {
+      const words = String(asset || '').split(/[^A-Za-z0-9]+/).filter(Boolean);
+      return words.some(w => isStable(w)) && !parseCollateral(asset).some(c => !isStable(c.t)) ? 1 : 0;
+    }
+    // Bloque del formulario de traspaso para los modales de eliminar
+    function moveFormHtml(o) {
+      const dests = moveDestinations(o.walletId, o.excludeId);
+      const firstStable = o.stable ? dests.find(x => x.same && isStableAsset(x.d.asset)) : null;
+      const def = firstStable ? firstStable.key : 'new';
+      const opt = (k, t) => `<option value="${escapeHtml(k)}" ${k === def ? 'selected' : ''}>${escapeHtml(t)}</option>`;
+      return `
+        <div class="grid mt-2" style="gap:.6rem" id="mvBox" data-val="${o.val}">
+          <div><label class="field-label" for="mvDest">¿A dónde va su valor (${discreteMode ? '••••' : fmtUSD(o.val)})?</label>
+            <select id="mvDest" class="select" onchange="mvSync()">
+              ${dests.map(x => opt(x.key, 'Sumarlo a ' + x.label)).join('')}
+              ${opt('new', 'Pasarlo a una posición líquida nueva')}
+              ${opt('none', 'Nada: solo eliminar (sale de tus totales)')}
+            </select></div>
+          <div class="mv-new"><label class="field-label" for="mvName">Nombre de la posición nueva</label><input id="mvName" class="input" value="${escapeHtml(o.newName)}" /></div>
+          <div class="mv-amt"><label class="field-label" for="mvUsd">Importe que traspasas ($)</label><input id="mvUsd" type="number" step="any" min="0" inputmode="decimal" class="input" value="${+(Number(o.val) || 0).toFixed(2)}" oninput="mvSync()" /></div>
+          <div class="xs muted" id="mvHint"></div>
+        </div>`;
+    }
+    function mvSync() {
+      const box = document.getElementById('mvBox'); if (!box) return;
+      const dest = document.getElementById('mvDest').value, val = Number(box.dataset.val) || 0;
+      box.querySelector('.mv-new').hidden = dest !== 'new';
+      box.querySelector('.mv-amt').hidden = dest === 'none';
+      const amt = Math.max(0, parseFloat(document.getElementById('mvUsd').value) || 0);
+      const h = document.getElementById('mvHint');
+      if (dest === 'none') h.textContent = val > 0.005 ? 'Su valor dejará de contar en tus totales. Úsalo solo si ese dinero ya está apuntado en otro sitio.' : '';
+      else if (amt + 0.005 < val) h.textContent = `Traspasas ${fmtUSD(amt)}; los ${fmtUSD(val - amt)} restantes salen de tus totales (por ejemplo, comisiones).`;
+      else h.textContent = 'Es un traspaso, no una venta: se lleva también lo que te costó, así tu ROI no cambia.';
+    }
+    window.mvSync = mvSync;
+    // Aplica el traspaso elegido. base = coste de lo que se cierra (se reparte en proporción al importe).
+    function applyMove(o) {
+      const dest = document.getElementById('mvDest')?.value || 'none';
+      if (dest === 'none') return '';
+      const amt = Math.max(0, parseFloat(document.getElementById('mvUsd')?.value) || 0);
+      if (!(amt > 0)) return '';
+      const base = o.val > 0 ? (Number(o.base) || 0) * Math.min(1, amt / o.val) : amt;
+      let to;
+      if (dest === 'new') {
+        const name = (document.getElementById('mvName')?.value || '').trim() || o.newName;
+        to = { id: 'd-' + Date.now(), walletId: o.walletId, proto: 'Cartera', asset: name, cat: isStableAsset(name) ? 'Stable' : 'Cartera', val: +amt.toFixed(2), baseCost: +base.toFixed(2), apy: '', status: 'Líquido' };
+        state.defi.push(to);
+      } else {
+        to = state.defi.find(x => 'defi:' + x.id === dest);
+        if (!to) return '';
+        const b0 = Number(to.baseCost ?? to.val) || 0;
+        to.val = +((Number(to.val) || 0) + amt).toFixed(2);
+        to.baseCost = +(b0 + base).toFixed(2);
+      }
+      state.notes = state.notes || [];
+      state.notes.unshift({ id: 'n-' + Date.now(), date: todayLocal(), cat: 'Traspaso', text: `Cerrada ${o.label}: ${fmtUSD(amt)} traspasados a ${to.proto} · ${to.asset} (${getWalletById(to.walletId).code}). Coste trasladado ${fmtUSD(base)}.` });
+      return `${to.proto} · ${to.asset}`;
+    }
+
+    // Eliminar una posición de Lending / Colchón / Cold Storage (con confirmación y traspaso opcional)
+    function deleteDefiConfirm(id) {
+      const d = state.defi.find(x => x.id === id);
+      if (!d) return;
+      const val = defiLive(d).val, hasDebt = Number(d.debt) > 0;
+      openModal({
+        badge: 'Cerrar posición',
+        title: `🗑️ ¿Eliminar ${d.proto}?`,
+        body: `<p class="small">Se eliminará <strong>${escapeHtml(d.proto)} · ${escapeHtml(d.asset)}</strong> (${escapeHtml(getWalletById(d.walletId).code)}) de tus posiciones.</p>`
+          + (val > 0.005 && !hasDebt ? moveFormHtml({ walletId: d.walletId, excludeId: d.id, val, stable: isStableAsset(d.asset), newName: isStableAsset(d.asset) ? 'USDC en cartera' : `${d.asset} en cartera` })
+             : val > 0.005 ? `<p class="small c-amber mt-2">Tiene deuda: devuélvela y ajusta el valor antes de cerrarla, o su valor (${dUSD(val)}) saldrá de tus totales.</p>` : '')
+          + `<p class="xs muted mt-2">Los movimientos de pools que se pagaron desde aquí se conservan.</p>`,
+        foot: `<button class="btn btn-glass btn-sm" onclick="openEditDefiModal('${d.id}')">Cancelar</button><button class="btn btn-crimson btn-sm" onclick="executeDeleteDefi('${d.id}')">Sí, eliminar</button>`
+      });
+      mvSync();
+    }
+    function executeDeleteDefi(id) {
+      const d = state.defi.find(x => x.id === id);
+      if (!d) return;
+      const val = defiLive(d).val;
+      const moved = document.getElementById('mvBox') ? applyMove({ walletId: d.walletId, val, base: Number(d.baseCost ?? d.val) || 0, label: `${d.proto} · ${d.asset}`, newName: 'USDC en cartera' }) : '';
+      state.defi = state.defi.filter(x => x.id !== id);
+      saveState(true); closeModal(); renderAll();
+      toast(moved ? `${d.proto} cerrada · valor traspasado a ${moved}` : `${d.proto} eliminada`, '🗑️');
+    }
+    window.deleteDefiConfirm = deleteDefiConfirm; window.executeDeleteDefi = executeDeleteDefi;
+
     function saveEditDefi(e, id) {
       e.preventDefault();
       const d = state.defi.find(x => x.id === id);
@@ -5774,17 +5871,26 @@ html[data-skin="ledger"][data-theme="light"] {--text-muted:#6d6f73; --emerald:#1
     function deletePoolConfirm(id) {
       const p = state.defiStrategy.pools.find(x => x.id === id);
       if (!p) return;
+      const val = Number(p.currentVal) || 0;
+      const stable = isStable(p.tokenA) && isStable(p.tokenB);
       openModal({
-        badge: 'Confirmar Borrado',
+        badge: 'Cerrar pool',
         title: `🗑️ ¿Eliminar ${p.pair}?`,
-        body: `<p class="small">Se eliminará la pool <strong>${escapeHtml(p.pair)} (${escapeHtml(p.proto)})</strong> de tu estrategia DeFi.</p>`,
+        body: `<p class="small">Se eliminará la pool <strong>${escapeHtml(p.pair)} (${escapeHtml(p.proto)})</strong> y su historial de tu estrategia DeFi.</p>`
+          + (val > 0.005 ? moveFormHtml({ walletId: p.walletId, excludeId: null, val, stable, newName: stable ? 'USDC en cartera' : `${p.tokenA} + ${p.tokenB} en cartera` }) : '')
+          + `<p class="xs muted mt-2">Lo que ya cosechaste al Bote se queda en el Bote.</p>`,
         foot: `<button class="btn btn-glass btn-sm" onclick="openPoolDetail('${p.id}')">Cancelar</button><button class="btn btn-crimson btn-sm" onclick="executeDeletePool('${p.id}')">Sí, eliminar</button>`
       });
+      mvSync();
     }
 
     function executeDeletePool(id) {
+      const p = state.defiStrategy.pools.find(x => x.id === id);
+      if (!p) return;
+      const moved = document.getElementById('mvBox') ? applyMove({ walletId: p.walletId, val: Number(p.currentVal) || 0, base: Number(p.baseCapital) || 0, label: `la pool ${p.pair} (${p.proto})`, newName: (isStable(p.tokenA) && isStable(p.tokenB)) ? 'USDC en cartera' : `${p.tokenA} + ${p.tokenB} en cartera` }) : '';
       state.defiStrategy.pools = state.defiStrategy.pools.filter(x => x.id !== id);
-      saveState(true); closeModal(); renderAll(); toast('Pool eliminada', '🗑️');
+      saveState(true); closeModal(); renderAll();
+      toast(moved ? `Pool cerrada · valor traspasado a ${moved}` : 'Pool eliminada', '🗑️');
     }
 
     function quickAddPoolFee(id) {
