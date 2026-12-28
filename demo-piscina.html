@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Prueba · Modo piscina</title>
+<style>
+  :root {
+    --bg-base:#08090c; --glass:#121317; --glass-border:rgba(255,255,255,.08); --inner:rgba(10,12,16,.78);
+    --text:#f8fafc; --text-2:#94a3b8; --muted:#8a94a6; --btc:#E8E32B; --emerald:#10b981; --crimson:#f87171; --amber:#f59e0b;
+    --serif:'Noto Serif','Source Serif 4',Georgia,'Times New Roman',serif;
+  }
+  * { box-sizing:border-box; }
+  html,body { margin:0; background:var(--bg-base); color:var(--text); font-family:system-ui,Roboto,-apple-system,sans-serif; }
+  body { padding:0 0 40px; }
+  .wrap { padding:0 14px; }
+  h1 { font-family:var(--serif); font-weight:600; font-size:1.25rem; margin:16px 0 4px; }
+  h2 { font-family:var(--serif); font-weight:600; font-size:1.05rem; margin:0; }
+  .sub { color:var(--text-2); font-size:.85rem; margin:0 0 12px; line-height:1.4; }
+  .tag { display:inline-block; font-size:.72rem; font-weight:800; color:var(--btc); background:rgba(232,227,43,.12); border:1px solid rgba(232,227,43,.4); border-radius:999px; padding:3px 9px; margin-bottom:6px; }
+  section.v { border-radius:22px; border:1px solid var(--glass-border); background:var(--glass); padding:14px; margin:0 0 16px; }
+  section.v > p { color:var(--text-2); font-size:.8rem; margin:4px 0 12px; line-height:1.4; }
+  .ctrl { display:flex; gap:8px; flex-wrap:wrap; margin:0 0 14px; }
+  .ctrl button { font:inherit; font-weight:700; font-size:.82rem; color:var(--text); background:#1b1c22; border:1px solid rgba(255,255,255,.14); border-radius:999px; min-height:40px; padding:0 14px; cursor:pointer; }
+  .ctrl button:focus-visible, .mini:focus-visible { outline:2px solid var(--btc); outline-offset:2px; }
+
+  /* ---------- cabecera simulada (variante C) ---------- */
+  .hdr { position:sticky; top:0; z-index:20; background:rgba(8,9,12,.92); backdrop-filter:blur(10px); border-bottom:1px solid var(--glass-border); padding:10px 14px 8px; }
+  .hdr-top { display:flex; align-items:center; gap:10px; }
+  .hdr-top .logo { width:32px; height:32px; border-radius:50%; background:var(--btc); color:#111; display:grid; place-items:center; font-weight:900; }
+  .hdr-top b { font-family:var(--serif); }
+  .hdr-top small { color:var(--text-2); display:block; font-size:.72rem; }
+  .strip { display:flex; gap:8px; overflow-x:auto; padding:8px 0 2px; scrollbar-width:none; }
+  .mini { flex-shrink:0; display:flex; align-items:center; gap:8px; background:var(--inner); border:1px solid var(--glass-border); border-radius:14px; padding:5px 10px 5px 5px; min-height:44px; color:var(--text); font:inherit; cursor:pointer; }
+  .mini .tank { width:30px; height:34px; border-radius:9px; }
+  .mini .tank .surf { display:none; }
+  .mini span { text-align:left; line-height:1.15; }
+  .mini b { font-size:.78rem; display:block; white-space:nowrap; }
+  .mini small { font-size:.72rem; font-weight:700; }
+
+  /* ---------- depósito genérico ---------- */
+  .tank { --ca:#F3BA2F; --cb:#627EEA; --lvl:60%; position:relative; overflow:hidden; border-radius:18px; isolation:isolate;
+    background:linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.06)); border:1px solid rgba(255,255,255,.12); box-shadow:inset 0 8px 18px rgba(0,0,0,.45); }
+  .liq { position:absolute; left:0; right:0; bottom:0; height:var(--lvl); transition:height 1.2s cubic-bezier(.22,1,.36,1), filter .6s;
+    background:linear-gradient(90deg, color-mix(in srgb, var(--ca) 80%, #000), color-mix(in srgb, var(--cb) 80%, #000)); }
+  .liq::before { content:""; position:absolute; inset:0; background:linear-gradient(180deg, rgba(255,255,255,.22), transparent 35%, rgba(0,0,0,.25)); }
+  .liq::after { /* reflejos de luz que se mueven en el agua */
+    content:""; position:absolute; inset:0; opacity:.22; mix-blend-mode:overlay;
+    background:repeating-radial-gradient(ellipse at 30% 40%, rgba(255,255,255,.9) 0 2px, transparent 3px 26px);
+    animation:caust 9s linear infinite; }
+  @keyframes caust { to { background-position:120px 40px; } }
+  .wave { position:absolute; left:0; width:200%; height:14px; top:-11px; }
+  .wave.w1 { animation:wv 4.2s linear infinite; }
+  .wave.w2 { top:-8px; opacity:.6; animation:wv 6.5s linear infinite reverse; }
+  @keyframes wv { to { transform:translateX(-50%); } }
+  .tank.out .liq { filter:grayscale(.85) brightness(.75); }
+  .tank.out .wave { animation-duration:14s; }
+  .tank.out .bub { display:none; }
+  /* línea del bolsillo: tu capital aportado */
+  .base { position:absolute; left:0; right:0; border-top:2px dashed rgba(255,255,255,.55); z-index:3; pointer-events:none; }
+  .base i { position:absolute; left:6px; top:3px; font-style:normal; font-size:.66rem; font-weight:800; color:#fff; background:rgba(0,0,0,.55); padding:1px 6px; border-radius:6px; white-space:nowrap; }
+  /* burbujas de fees: más APY, más burbujas */
+  .bub { position:absolute; bottom:-10px; width:var(--sz); height:var(--sz); border-radius:50%; z-index:2;
+    background:radial-gradient(circle at 35% 30%, #fff8, #E8E32B 55%, #a99f0a); box-shadow:0 0 8px rgba(232,227,43,.6);
+    animation:rise var(--d) ease-in infinite; animation-delay:var(--dl); opacity:0; }
+  @keyframes rise { 0% { transform:translate(0,0); opacity:0; } 10% { opacity:.95; } 85% { opacity:.9; } 100% { transform:translate(var(--sw), calc(-1 * var(--h))); opacity:0; } }
+  /* monedas flotando en la superficie */
+  .float { position:absolute; z-index:4; display:flex; transform:translate(-50%, -70%); transition:bottom 1.2s cubic-bezier(.22,1,.36,1); animation:bob 3.4s ease-in-out infinite; }
+  .float .coin + .coin { margin-left:-12px; }
+  @keyframes bob { 50% { transform:translate(-50%, -58%) rotate(-4deg); } }
+  .tank.out .float { animation:bob 7s ease-in-out infinite; }
+
+  /* moneda 3D */
+  .coin { --c:#F7931A; --s:34px; position:relative; width:var(--s); height:var(--s); border-radius:50%; flex-shrink:0;
+    background:radial-gradient(circle at 34% 26%, rgba(255,255,255,.55), transparent 42%),
+      radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--c) 92%, #fff) 0 52%, var(--c) 64%, color-mix(in srgb, var(--c) 55%, #000) 100%);
+    box-shadow:inset 0 -2px 4px color-mix(in srgb, var(--c) 45%, #000), inset 0 2px 3px rgba(255,255,255,.45), 0 4px 8px -3px rgba(0,0,0,.6), 0 2px 0 color-mix(in srgb, var(--c) 50%, #000); }
+  .coin img { position:absolute; inset:17%; width:66%; height:66%; border-radius:50%; }
+
+  /* ---------- variante A: una piscina por pool ---------- */
+  .pools { display:flex; gap:10px; overflow-x:auto; scroll-snap-type:x mandatory; padding-bottom:6px; margin:0 -14px; padding-left:14px; padding-right:14px; scrollbar-width:none; }
+  .pc { scroll-snap-align:start; flex:0 0 78%; max-width:300px; border-radius:18px; background:var(--inner); border:1px solid var(--glass-border); padding:10px; }
+  .pc-h { display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:8px; }
+  .pc-h b { font-size:.9rem; } .pc-h small { color:var(--text-2); font-weight:600; font-size:.75rem; }
+  .chip { font-size:.68rem; font-weight:800; padding:3px 8px; border-radius:999px; white-space:nowrap; }
+  .chip.in { color:#34d399; background:rgba(16,185,129,.14); border:1px solid rgba(16,185,129,.4); }
+  .chip.out { color:#fbbf24; background:rgba(245,158,11,.14); border:1px solid rgba(245,158,11,.4); }
+  .pc .tank { height:150px; }
+  .pc-f { display:grid; grid-template-columns:1fr 1fr 1fr; gap:4px; margin-top:8px; text-align:center; }
+  .pc-f div { font-size:.68rem; color:var(--text-2); font-weight:600; }
+  .pc-f b { display:block; font-family:var(--serif); font-size:.98rem; color:var(--text); font-variant-numeric:tabular-nums; }
+  .up { color:#34d399 !important; } .dn { color:var(--crimson) !important; }
+
+  /* ---------- variante B: una piscina con todas ---------- */
+  .big { height:250px; }
+  .big .layer { position:absolute; left:0; right:0; transition:height 1.2s cubic-bezier(.22,1,.36,1), bottom 1.2s cubic-bezier(.22,1,.36,1); }
+  .big .layer::before { content:""; position:absolute; inset:0; background:linear-gradient(180deg, rgba(255,255,255,.14), transparent 40%); }
+  .big .layer > span { position:absolute; left:10px; top:50%; transform:translateY(-50%); display:flex; align-items:center; gap:8px; font-size:.78rem; font-weight:800; text-shadow:0 1px 3px rgba(0,0,0,.7); z-index:3; }
+  .big .layer span.pr { position:static; transform:none; display:flex; gap:0; }
+  .big .layer span .coin { --s:22px; }
+  .big .layer span .coin + .coin { margin-left:-8px; }
+  .big .layer em::before { content:'· '; }
+  .big .layer em { font-style:normal; font-family:var(--serif); font-weight:600; }
+  .big-sum { display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:10px; }
+  .big-sum b { font-family:var(--serif); font-size:1.6rem; font-variant-numeric:tabular-nums; }
+  .big-sum small { color:var(--text-2); font-size:.75rem; display:block; }
+  .big .top-wave { position:absolute; left:0; right:0; height:0; z-index:2; transition:bottom 1.2s cubic-bezier(.22,1,.36,1); }
+  .note { color:var(--muted); font-size:.78rem; line-height:1.45; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .wave, .liq::after, .bub, .float { animation:none !important; }
+    .bub { display:none; }
+  }
+</style>
+</head>
+<body>
+  <!-- C: cabecera con mini piscinas siempre visibles -->
+  <header class="hdr" aria-label="Cabecera de ejemplo">
+    <div class="hdr-top"><div class="logo" aria-hidden="true">₿</div><div><b>Investor OS</b><small>Ejemplo · cabecera con tus pools</small></div></div>
+    <div class="strip" id="strip"></div>
+  </header>
+
+  <main class="wrap">
+    <h1>Modo piscina</h1>
+    <p class="sub">Tus pools siempre a la vista, como agua en movimiento. Tres formas de ponerlo en la pantalla principal; puedes quedarte con una o combinarlas.</p>
+
+    <div class="ctrl" role="group" aria-label="Simular">
+      <button type="button" id="simFees">🌾 Simular un día de fees</button>
+      <button type="button" id="simPrice">📉 Bajada de precio</button>
+      <button type="button" id="simRange">⚠️ Salir de rango</button>
+      <button type="button" id="reset">↺ Volver</button>
+    </div>
+
+    <section class="v" aria-labelledby="hA">
+      <span class="tag">A</span><h2 id="hA">Una piscina por pool</h2>
+      <p>Tarjetas que deslizas de lado. El agua sube y baja con el valor; la <b>línea discontinua</b> es lo que pusiste de tu bolsillo: por encima ganas, por debajo pierdes. Las <b>burbujas doradas</b> son las fees: cuanto más APY, más burbujas. Fuera de rango el agua se queda gris y quieta.</p>
+      <div class="pools" id="poolsA" tabindex="0" role="region" aria-label="Piscinas por pool, desliza de lado"></div>
+    </section>
+
+    <section class="v" aria-labelledby="hB">
+      <span class="tag">B</span><h2 id="hB">Una gran piscina con todas</h2>
+      <p>Cada pool es una capa del color de su par, con grosor según su peso. De un vistazo ves cuánto tienes en total y dónde.</p>
+      <div class="big-sum"><div><small>Total en pools</small><b id="bigTot"></b></div><div style="text-align:right"><small>Bolsillo</small><b id="bigPnl" style="font-size:1rem"></b></div></div>
+      <div class="tank big" id="big"></div>
+    </section>
+
+    <section class="v" aria-labelledby="hC">
+      <span class="tag">C</span><h2 id="hC">Mini piscinas en la cabecera</h2>
+      <p>Arriba del todo (fíjate en la cabecera de esta página: se queda fija al bajar). Ocupa poco y siempre está a la vista; al tocar una te llevaría a su pool.</p>
+    </section>
+
+    <p class="note">Prueba aparte con datos de ejemplo: no toca tu app. Con «reducir movimiento» activado el agua se queda quieta y sin burbujas.</p>
+  </main>
+
+<script>
+const LOGOS = {"BTC": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIj48Y2lyY2xlIGN4PSIxNiIgY3k9IjE2IiByPSIxNiIgZmlsbD0iI0Y3OTMxQSIvPjxwYXRoIGZpbGw9IiNGRkYiIGZpbGwtcnVsZT0ibm9uemVybyIgZD0iTTIzLjE4OSAxNC4wMmMuMzE0LTIuMDk2LTEuMjgzLTMuMjIzLTMuNDY1LTMuOTc1bC43MDgtMi44NC0xLjcyOC0uNDMtLjY5IDIuNzY1Yy0uNDU0LS4xMTQtLjkyLS4yMi0xLjM4NS0uMzI2bC42OTUtMi43ODNMMTUuNTk2IDZsLS43MDggMi44MzljLS4zNzYtLjA4Ni0uNzQ2LS4xNy0xLjEwNC0uMjZsLjAwMi0uMDA5LTIuMzg0LS41OTUtLjQ2IDEuODQ2czEuMjgzLjI5NCAxLjI1Ni4zMTJjLjcuMTc1LjgyNi42MzguODA1IDEuMDA2bC0uODA2IDMuMjM1Yy4wNDguMDEyLjExLjAzLjE4LjA1N2wtLjE4My0uMDQ1LTEuMTMgNC41MzJjLS4wODYuMjEyLS4zMDMuNTMxLS43OTMuNDEuMDE4LjAyNS0xLjI1Ni0uMzEzLTEuMjU2LS4zMTNsLS44NTggMS45NzggMi4yNS41NjFjLjQxOC4xMDUuODI4LjIxNSAxLjIzMS4zMThsLS43MTUgMi44NzIgMS43MjcuNDMuNzA4LTIuODRjLjQ3Mi4xMjcuOTMuMjQ1IDEuMzc4LjM1N2wtLjcwNiAyLjgyOCAxLjcyOC40My43MTUtMi44NjZjMi45NDguNTU4IDUuMTY0LjMzMyA2LjA5Ny0yLjMzMy43NTItMi4xNDYtLjAzNy0zLjM4NS0xLjU4OC00LjE5MiAxLjEzLS4yNiAxLjk4LTEuMDAzIDIuMjA3LTIuNTM4em0tMy45NSA1LjUzOGMtLjUzMyAyLjE0Ny00LjE0OC45ODYtNS4zMi42OTVsLjk1LTMuODA1YzEuMTcyLjI5MyA0LjkyOS44NzIgNC4zNyAzLjExem0uNTM1LTUuNTY5Yy0uNDg3IDEuOTUzLTMuNDk1Ljk2LTQuNDcuNzE3bC44Ni0zLjQ1Yy45NzUuMjQzIDQuMTE4LjY5NiAzLjYxIDIuNzMzeiIvPjwvZz48L3N2Zz4=", "ETH": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIj48Y2lyY2xlIGN4PSIxNiIgY3k9IjE2IiByPSIxNiIgZmlsbD0iIzYyN0VFQSIvPjxnIGZpbGw9IiNGRkYiIGZpbGwtcnVsZT0ibm9uemVybyI+PHBhdGggZmlsbC1vcGFjaXR5PSIuNjAyIiBkPSJNMTYuNDk4IDR2OC44N2w3LjQ5NyAzLjM1eiIvPjxwYXRoIGQ9Ik0xNi40OTggNEw5IDE2LjIybDcuNDk4LTMuMzV6Ii8+PHBhdGggZmlsbC1vcGFjaXR5PSIuNjAyIiBkPSJNMTYuNDk4IDIxLjk2OHY2LjAyN0wyNCAxNy42MTZ6Ii8+PHBhdGggZD0iTTE2LjQ5OCAyNy45OTV2LTYuMDI4TDkgMTcuNjE2eiIvPjxwYXRoIGZpbGwtb3BhY2l0eT0iLjIiIGQ9Ik0xNi40OTggMjAuNTczbDcuNDk3LTQuMzUzLTcuNDk3LTMuMzQ4eiIvPjxwYXRoIGZpbGwtb3BhY2l0eT0iLjYwMiIgZD0iTTkgMTYuMjJsNy40OTggNC4zNTN2LTcuNzAxeiIvPjwvZz48L2c+PC9zdmc+", "SOL": "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzIiIGhlaWdodD0iMzIiIHZpZXdCb3g9IjAgMCAzMiAzMiIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9InNvbGciIHgxPSI3IiB5MT0iMjMiIHgyPSIyNSIgeTI9IjkiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiM5OTQ1RkYiLz48c3RvcCBvZmZzZXQ9Ii41IiBzdG9wLWNvbG9yPSIjODc1MkYzIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMTRGMTk1Ii8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PGcgZmlsbD0ibm9uZSI+PGNpcmNsZSBmaWxsPSIjMDAwIiBjeD0iMTYiIGN5PSIxNiIgcj0iMTYiLz48cGF0aCBkPSJNOS45MjUgMTkuNjg3YS41OS41OSAwIDAxLjQxNS0uMTdoMTQuMzY2YS4yOS4yOSAwIDAxLjIwNy40OTdsLTIuODM4IDIuODE1YS41OS41OSAwIDAxLS40MTUuMTcxSDcuMjk0YS4yOTEuMjkxIDAgMDEtLjIwNy0uNDk4bDIuODM4LTIuODE1em0wLTEwLjUxN0EuNTkuNTkgMCAwMTEwLjM0IDloMTQuMzY2Yy4yNjEgMCAuMzkyLjMxNC4yMDcuNDk4bC0yLjgzOCAyLjgxNWEuNTkuNTkgMCAwMS0uNDE1LjE3SDcuMjk0YS4yOTEuMjkxIDAgMDEtLjIwNy0uNDk3TDkuOTI1IDkuMTd6bTEyLjE1IDUuMjI1YS41OS41OSAwIDAwLS40MTUtLjE3SDcuMjk0YS4yOTEuMjkxIDAgMDAtLjIwNy40OThsMi44MzggMi44MTVjLjExLjEwOS4yNi4xNy40MTUuMTdoMTQuMzY2YS4yOTEuMjkxIDAgMDAuMjA3LS40OThsLTIuODM4LTIuODE1eiIgZmlsbD0idXJsKCNzb2xnKSIvPjwvZz48L3N2Zz4=", "BNB": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PGcgZmlsbD0ibm9uZSI+PGNpcmNsZSBjeD0iMTYiIGN5PSIxNiIgcj0iMTYiIGZpbGw9IiNGM0JBMkYiLz48cGF0aCBmaWxsPSIjRkZGIiBkPSJNMTIuMTE2IDE0LjQwNEwxNiAxMC41MmwzLjg4NiAzLjg4NiAyLjI2LTIuMjZMMTYgNmwtNi4xNDQgNi4xNDQgMi4yNiAyLjI2ek02IDE2bDIuMjYtMi4yNkwxMC41MiAxNmwtMi4yNiAyLjI2TDYgMTZ6bTYuMTE2IDEuNTk2TDE2IDIxLjQ4bDMuODg2LTMuODg2IDIuMjYgMi4yNTlMMTYgMjZsLTYuMTQ0LTYuMTQ0LS4wMDMtLjAwMyAyLjI2My0yLjI1N3pNMjEuNDggMTZsMi4yNi0yLjI2TDI2IDE2bC0yLjI2IDIuMjZMMjEuNDggMTZ6bS0zLjE4OC0uMDAyaC4wMDJWMTZMMTYgMTguMjk0bC0yLjI5MS0yLjI5LS4wMDQtLjAwNC4wMDQtLjAwMy40MDEtLjQwMi4xOTUtLjE5NUwxNiAxMy43MDZsMi4yOTMgMi4yOTN6Ii8+PC9nPjwvc3ZnPg==", "AAVE": "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzIiIGhlaWdodD0iMzIiIHZpZXdCb3g9IjAgMCAzMiAzMiIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIj48Y2lyY2xlIGZpbGw9IiMyRUJBQzYiIGN4PSIxNiIgY3k9IjE2IiByPSIxNiIvPjxwYXRoIGQ9Ik0yMi45MzQgMjEuNTc0bC01LjM1LTEzLjUzMkMxNy4yOCA3LjM0MiAxNi44MzQgNyAxNi4yNDMgN2gtLjQ3M2MtLjU5MiAwLTEuMDM5LjM0My0xLjM0MSAxLjA0MmwtMi4zMjcgNS44OTZoLTEuNzYxYy0uNTI4LjAwMi0uOTU2LjQ0OC0uOTYgMXYuMDE0Yy4wMDQuNTUzLjQzMi45OTkuOTYgMS4wMDFoLjk0NmwtMi4yMjEgNS42MjFhMS4yMzUgMS4yMzUgMCAwMC0uMDY2LjM4NGMwIC4zMTUuMDkyLjU2Mi4yNjMuNzU0LjE3LjE5Mi40MDcuMjg4LjcxLjI4OGEuOTMzLjkzMyAwIDAwLjU1Mi0uMTkyYy4xNy0uMTIzLjI4OS0uMzAyLjM4LS41MDdsMi40NDYtNi4zNDhoMS42OTZjLjUyNy0uMDAyLjk1NS0uNDQ5Ljk2LTEuMDAxdi0uMDI3Yy0uMDA1LS41NTMtLjQzMy0xLS45Ni0xLjAwMWgtLjkwN2wxLjg2Ni00Ljg2N0wyMS4wOTMgMjIuM2MuMDkyLjIwNS4yMS4zODQuMzgxLjUwNy4xNjEuMTIyLjM1NC4xOS41NTMuMTkyLjMwMiAwIC41MzktLjA5Ni43MS0uMjg4LjE3LS4xOTIuMjYyLS40MzkuMjYyLS43NTRhLjk0NC45NDQgMCAwMC0uMDY1LS4zODR6IiBmaWxsPSIjRkZGIi8+PC9nPjwvc3ZnPg==", "USDC": "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzIiIGhlaWdodD0iMzIiIHZpZXdCb3g9IjAgMCAzMiAzMiIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIj48Y2lyY2xlIGZpbGw9IiMzRTczQzQiIGN4PSIxNiIgY3k9IjE2IiByPSIxNiIvPjxnIGZpbGw9IiNGRkYiPjxwYXRoIGQ9Ik0yMC4wMjIgMTguMTI0YzAtMi4xMjQtMS4yOC0yLjg1Mi0zLjg0LTMuMTU2LTEuODI4LS4yNDMtMi4xOTMtLjcyOC0yLjE5My0xLjU3OCAwLS44NS42MS0xLjM5NiAxLjgyOC0xLjM5NiAxLjA5NyAwIDEuNzA3LjM2NCAyLjAxMSAxLjI3NWEuNDU4LjQ1OCAwIDAwLjQyNy4zMDNoLjk3NWEuNDE2LjQxNiAwIDAwLjQyNy0uNDI1di0uMDZhMy4wNCAzLjA0IDAgMDAtMi43NDMtMi40ODlWOS4xNDJjMC0uMjQzLS4xODMtLjQyNS0uNDg3LS40ODZoLS45MTVjLS4yNDMgMC0uNDI2LjE4Mi0uNDg3LjQ4NnYxLjM5NmMtMS44MjkuMjQyLTIuOTg2IDEuNDU2LTIuOTg2IDIuOTc0IDAgMi4wMDIgMS4yMTggMi43OTEgMy43NzggMy4wOTUgMS43MDcuMzAzIDIuMjU1LjY2OCAyLjI1NSAxLjYzOSAwIC45Ny0uODUzIDEuNjM4LTIuMDExIDEuNjM4LTEuNTg1IDAtMi4xMzMtLjY2Ny0yLjMxNi0xLjU3OC0uMDYtLjI0Mi0uMjQ0LS4zNjQtLjQyNy0uMzY0aC0xLjAzNmEuNDE2LjQxNiAwIDAwLS40MjYuNDI1di4wNmMuMjQzIDEuNTE4IDEuMjE5IDIuNjEgMy4yMyAyLjkxNHYxLjQ1N2MwIC4yNDIuMTgzLjQyNS40ODcuNDg1aC45MTVjLjI0MyAwIC40MjYtLjE4Mi40ODctLjQ4NVYyMS4zNGMxLjgyOS0uMzAzIDMuMDQ3LTEuNTc4IDMuMDQ3LTMuMjE3eiIvPjxwYXRoIGQ9Ik0xMi44OTIgMjQuNDk3Yy00Ljc1NC0xLjctNy4xOTItNi45OC01LjQyNC0xMS42NTMuOTE0LTIuNTUgMi45MjUtNC40OTEgNS40MjQtNS40MDIuMjQ0LS4xMjEuMzY1LS4zMDMuMzY1LS42MDd2LS44NWMwLS4yNDItLjEyMS0uNDI0LS4zNjUtLjQ4NS0uMDYxIDAtLjE4MyAwLS4yNDQuMDZhMTAuODk1IDEwLjg5NSAwIDAwLTcuMTMgMTMuNzE3YzEuMDk2IDMuNCAzLjcxNyA2LjAxIDcuMTMgNy4xMDIuMjQ0LjEyMS40ODggMCAuNTQ4LS4yNDMuMDYxLS4wNi4wNjEtLjEyMi4wNjEtLjI0M3YtLjg1YzAtLjE4Mi0uMTgyLS40MjQtLjM2NS0uNTQ2em02LjQ2LTE4LjkzNmMtLjI0NC0uMTIyLS40ODggMC0uNTQ4LjI0Mi0uMDYxLjA2MS0uMDYxLjEyMi0uMDYxLjI0M3YuODVjMCAuMjQzLjE4Mi40ODUuMzY1LjYwNyA0Ljc1NCAxLjcgNy4xOTIgNi45OCA1LjQyNCAxMS42NTMtLjkxNCAyLjU1LTIuOTI1IDQuNDkxLTUuNDI0IDUuNDAyLS4yNDQuMTIxLS4zNjUuMzAzLS4zNjUuNjA3di44NWMwIC4yNDIuMTIxLjQyNC4zNjUuNDg1LjA2MSAwIC4xODMgMCAuMjQ0LS4wNmExMC44OTUgMTAuODk1IDAgMDA3LjEzLTEzLjcxN2MtMS4wOTYtMy40Ni0zLjc3OC02LjA3LTcuMTMtNy4xNjJ6Ii8+PC9nPjwvZz48L3N2Zz4=", "USDT": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIj48Y2lyY2xlIGN4PSIxNiIgY3k9IjE2IiByPSIxNiIgZmlsbD0iIzI2QTE3QiIvPjxwYXRoIGZpbGw9IiNGRkYiIGQ9Ik0xNy45MjIgMTcuMzgzdi0uMDAyYy0uMTEuMDA4LS42NzcuMDQyLTEuOTQyLjA0Mi0xLjAxIDAtMS43MjEtLjAzLTEuOTcxLS4wNDJ2LjAwM2MtMy44ODgtLjE3MS02Ljc5LS44NDgtNi43OS0xLjY1OCAwLS44MDkgMi45MDItMS40ODYgNi43OS0xLjY2djIuNjQ0Yy4yNTQuMDE4Ljk4Mi4wNjEgMS45ODguMDYxIDEuMjA3IDAgMS44MTItLjA1IDEuOTI1LS4wNnYtMi42NDNjMy44OC4xNzMgNi43NzUuODUgNi43NzUgMS42NTggMCAuODEtMi44OTUgMS40ODUtNi43NzUgMS42NTdtMC0zLjU5di0yLjM2Nmg1LjQxNFY3LjgxOUg4LjU5NXYzLjYwOGg1LjQxNHYyLjM2NWMtNC40LjIwMi03LjcwOSAxLjA3NC03LjcwOSAyLjExOCAwIDEuMDQ0IDMuMzA5IDEuOTE1IDcuNzA5IDIuMTE4djcuNTgyaDMuOTEzdi03LjU4NGM0LjM5My0uMjAyIDcuNjk0LTEuMDczIDcuNjk0LTIuMTE2IDAtMS4wNDMtMy4zMDEtMS45MTQtNy42OTQtMi4xMTciLz48L2c+PC9zdmc+", "HYPE": "data:image/png;base64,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"};
+const COL = { BNB:'#F3BA2F', WETH:'#627EEA', ETH:'#627EEA', USDC:'#2775CA', USDT:'#26A17B', SOL:'#9945FF', HYPE:'#50D2C1', BTC:'#F7931A' };
+const LK = { WETH:'ETH' };
+const POOLS0 = [
+  { id:'p1', a:'BNB', b:'WETH', proto:'Uniswap v3', base:483.56, val:389.47, apy:38, inRange:true },
+  { id:'p2', a:'USDC', b:'USDT', proto:'Aerodrome', base:300, val:304.2, apy:9, inRange:true },
+  { id:'p3', a:'SOL', b:'USDC', proto:'Orca', base:200, val:214.8, apy:62, inRange:true },
+  { id:'p4', a:'HYPE', b:'USDC', proto:'Hyperswap', base:150, val:131.9, apy:24, inRange:false }
+];
+let P = JSON.parse(JSON.stringify(POOLS0));
+const $ = id => document.getElementById(id);
+const usd = v => '$' + v.toLocaleString('en-US', { minimumFractionDigits:2, maximumFractionDigits:2 });
+const pct = v => (v >= 0 ? '+' : '') + v.toFixed(1) + '%';
+const coin = (t, s) => `<span class="coin" style="--c:${COL[t]};${s ? '--s:' + s + 'px' : ''}"><img src="${LOGOS[LK[t] || t]}" alt=""></span>`;
+const waves = () => `<svg class="wave w1" viewBox="0 0 200 14" preserveAspectRatio="none" aria-hidden="true"><path d="M0 7 Q 12.5 0 25 7 T 50 7 T 75 7 T 100 7 T 125 7 T 150 7 T 175 7 T 200 7 V14 H0Z" fill="rgba(255,255,255,.32)"/></svg>
+  <svg class="wave w2" viewBox="0 0 200 14" preserveAspectRatio="none" aria-hidden="true"><path d="M0 7 Q 16 2 33 7 T 66 7 T 100 7 T 133 7 T 166 7 T 200 7 V14 H0Z" fill="rgba(255,255,255,.18)"/></svg>`;
+// nivel del agua: la línea del bolsillo siempre al 60 %; el valor sube o baja respecto a ella
+const lvlOf = p => Math.max(6, Math.min(94, 60 * p.val / p.base));
+function bubbles(n, h) {
+  let s = '';
+  for (let i = 0; i < n; i++) s += `<i class="bub" style="left:${6 + Math.random() * 88}%;--sz:${4 + Math.random() * 6}px;--d:${2.6 + Math.random() * 2.4}s;--dl:${-Math.random() * 5}s;--sw:${(Math.random() - .5) * 24}px;--h:${h}px"></i>`;
+  return s;
+}
+
+function renderA() {
+  $('poolsA').innerHTML = P.map(p => {
+    const lv = lvlOf(p), pnl = (p.val / p.base - 1) * 100, nb = Math.round(Math.min(14, p.apy / 4));
+    return `<article class="pc" aria-label="${p.a} / ${p.b}: ${usd(p.val)}, ${pct(pnl)}">
+      <div class="pc-h"><div><b>${p.a} / ${p.b}</b> <small>· ${p.proto}</small></div><span class="chip ${p.inRange ? 'in' : 'out'}">${p.inRange ? '● En rango' : '● Fuera de rango'}</span></div>
+      <div class="tank ${p.inRange ? '' : 'out'}" style="--ca:${COL[p.a]};--cb:${COL[p.b]}" aria-hidden="true">
+        <div class="liq" style="--lvl:${lv}%">${waves()}</div>
+        ${bubbles(nb, 150 * lv / 100)}
+        <div class="base" style="bottom:60%"><i>Bolsillo ${usd(p.base)}</i></div>
+        <div class="float" style="left:50%;bottom:${lv}%">${coin(p.a)}${coin(p.b)}</div>
+      </div>
+      <div class="pc-f"><div>Valor<b>${usd(p.val)}</b></div><div>vs bolsillo<b class="${pnl >= 0 ? 'up' : 'dn'}">${pct(pnl)}</b></div><div>APY<b>${p.apy}%</b></div></div>
+    </article>`;
+  }).join('');
+}
+function renderB() {
+  const tot = P.reduce((s, p) => s + p.val, 0), base = P.reduce((s, p) => s + p.base, 0);
+  const fill = Math.max(20, Math.min(92, 70 * tot / base));
+  $('bigTot').textContent = usd(tot);
+  const pn = (tot / base - 1) * 100; $('bigPnl').textContent = `${usd(base)} · ${pct(pn)}`; $('bigPnl').className = pn >= 0 ? 'up' : 'dn';
+  let acc = 0; const sorted = [...P].sort((x, y) => y.val - x.val);
+  const big = $('big');
+  if (!big.children.length) {
+    big.innerHTML = sorted.map(p => `<div class="layer" data-id="${p.id}"><span><span class="pr">${coin(p.a)}${coin(p.b)}</span><b>${p.a}/${p.b}</b><em></em></span></div>`).join('')
+      + `<div class="top-wave">${waves()}</div><div class="base" style="bottom:70%"><i>Bolsillo ${usd(base)}</i></div>` + bubbles(10, 150);
+  }
+  sorted.forEach(p => {
+    const h = fill * p.val / tot, el = big.querySelector(`[data-id="${p.id}"]`);
+    el.style.bottom = acc + '%'; el.style.height = h + '%';
+    el.style.background = `linear-gradient(90deg, color-mix(in srgb, ${COL[p.a]} 78%, #000), color-mix(in srgb, ${COL[p.b]} 78%, #000))`;
+    el.style.filter = p.inRange ? '' : 'grayscale(.85) brightness(.75)';
+    el.querySelector('em').textContent = usd(p.val);
+    acc += h;
+  });
+  const tw = big.querySelector('.top-wave'); tw.style.bottom = acc + '%';
+  const top = sorted[sorted.length - 1]; tw.querySelectorAll('path').forEach(pa => pa.setAttribute('fill', `color-mix(in srgb, ${COL[top.a]} 60%, #fff)`));
+}
+function renderC() {
+  $('strip').innerHTML = P.map(p => {
+    const lv = lvlOf(p), pnl = (p.val / p.base - 1) * 100;
+    return `<button class="mini" type="button" aria-label="${p.a} / ${p.b}: ${usd(p.val)}, ${pct(pnl)}">
+      <div class="tank ${p.inRange ? '' : 'out'}" style="--ca:${COL[p.a]};--cb:${COL[p.b]}" aria-hidden="true"><div class="liq" style="--lvl:${lv}%">${waves()}</div><div class="base" style="bottom:60%;border-top-width:1px"></div></div>
+      <span><b>${p.a}/${p.b}</b><small class="${pnl >= 0 ? 'up' : 'dn'}">${usd(p.val)}</small></span></button>`;
+  }).join('');
+}
+// actualizaciones suaves sin rehacer las burbujas
+function update() {
+  document.querySelectorAll('#poolsA .pc').forEach((card, i) => {
+    const p = P[i], lv = lvlOf(p), pnl = (p.val / p.base - 1) * 100;
+    card.querySelector('.liq').style.setProperty('--lvl', lv + '%'); card.querySelector('.float').style.bottom = lv + '%';
+    card.querySelector('.tank').classList.toggle('out', !p.inRange);
+    const ch = card.querySelector('.chip'); ch.className = 'chip ' + (p.inRange ? 'in' : 'out'); ch.textContent = p.inRange ? '● En rango' : '● Fuera de rango';
+    const f = card.querySelectorAll('.pc-f b'); f[0].textContent = usd(p.val); f[1].textContent = pct(pnl); f[1].className = pnl >= 0 ? 'up' : 'dn';
+    card.setAttribute('aria-label', `${p.a} / ${p.b}: ${usd(p.val)}, ${pct(pnl)}`);
+  });
+  renderB(); renderC();
+}
+$('simFees').onclick = () => { P.forEach(p => { if (p.inRange) p.val += p.val * p.apy / 100 / 365 * 6; }); update(); };   // un «día» acelerado
+$('simPrice').onclick = () => { P.forEach(p => { if (!/USD/.test(p.a + p.b) || p.a !== 'USDC') p.val *= .93; }); update(); };
+$('simRange').onclick = () => { P[0].inRange = !P[0].inRange; $('simRange').textContent = P[0].inRange ? '⚠️ Salir de rango' : '✅ Volver a rango'; update(); };
+$('reset').onclick = () => { P = JSON.parse(JSON.stringify(POOLS0)); $('simRange').textContent = '⚠️ Salir de rango'; update(); };
+renderA(); renderB(); renderC();
+</script>
+</body>
+</html>
