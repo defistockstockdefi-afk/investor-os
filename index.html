@@ -1363,11 +1363,6 @@
     .ac-tgt .bar { position: relative; height: 7px; border-radius: 5px; background: color-mix(in srgb, var(--btc) 16%, transparent); margin: 5px 0 3px; overflow: hidden; }
     .ac-tgt .bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; background: var(--btc); }
     .ac-up { color: var(--emerald); } .ac-down { color: var(--crimson); }
-    .tg-row { display:flex; justify-content:space-between; align-items:baseline; gap:4px; font-size:.75rem; min-width:0; white-space:nowrap; line-height:1.55; }
-    .tg-row > span:first-child { min-width:0; overflow:hidden; text-overflow:ellipsis; }
-    .tg-row .tg-v { flex-shrink:0; font-weight:800; font-size:.8rem; font-variant-numeric:tabular-nums; }
-    .tg-row.tg-tot { border-top:1px solid var(--glass-border); margin-top:4px; padding-top:4px; }
-    .tg-row.tg-tot .tg-v { font-size:1.05rem; }
     .ac-tot { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 0.8rem; }
     .ac-tot .glass-inner { padding: 0.65rem 0.75rem; }
     .ac-tot b { display: block; font-size: 1.05rem; font-variant-numeric: tabular-nums; margin-top: 2px; }
@@ -1414,21 +1409,13 @@
     .rk-fix { margin-top: 6px; padding: 0.45rem 0.6rem; border-radius: 10px; font-size: 0.75rem; background: color-mix(in srgb, var(--btc) 12%, transparent); }
     .rk-fix b { color: var(--btc); }
     [data-theme="light"] .rk-fix b { color: #645f07; }
-    .sp-row { display: grid; grid-template-columns: 22px minmax(0, 0.7fr) minmax(0, 1fr) minmax(0, 1.1fr) auto 36px; gap: 8px; align-items: end;
       padding: 0.55rem 0; border-bottom: 1px solid var(--glass-border); }
-    .sp-row.done { opacity: 0.55; }
-    .sp-row label { display: grid; gap: 2px; }
-    .sp-row .input { font-size: 16px; padding: 0.45rem 0.55rem; }
     .sp-n { font-weight: 900; color: var(--btc); padding-bottom: 0.6rem; }
     .sp-out { display: grid; padding-bottom: 0.25rem; font-variant-numeric: tabular-nums; }
     .sp-done { display: flex !important; align-items: center; gap: 4px; min-height: 40px; cursor: pointer; }
     .sp-done input { width: 18px; height: 18px; }
     .sp-del { width: 36px; height: 40px; border-radius: 10px; border: 1px solid var(--glass-border); background: var(--surface-inner); color: var(--text-secondary); cursor: pointer; font: inherit; }
     @media (max-width: 560px) {
-      .sp-row { grid-template-columns: 22px minmax(0, 1fr) minmax(0, 1fr) 36px; }
-      .sp-row .sp-out { grid-column: 2 / 4; }
-      .sp-row .sp-done { grid-column: 4; grid-row: 2; justify-self: end; }
-      .sp-row .sp-del { grid-column: 4; grid-row: 1; }
     }
     .ac-tgt .bar b { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--text-secondary); opacity: .8; }
     .ac-tgt .bar b.hit { background: var(--emerald); opacity: 1; }
@@ -1666,6 +1653,88 @@
     }
     /* En pantallas aún más estrechas el icono del widget es decorativo: cede su sitio al texto. */
     @media (max-width:380px) { .btcw-ico { display:none; } }
+    /* ---------- Camino a la Ciudadela: siguiente 1 % y logros acumulados ---------- */
+    #citadelViz { margin:8px 0 2px; }
+    .c1-cnt { font-size:.75rem; color:var(--text-secondary); margin-top:8px; }
+    .c1-cnt b { color:var(--text-primary); }
+    .c1-left, .c2-left { font-size:.8rem; color:var(--text-secondary); }
+    .c1-left b, .c2-left b { color:var(--text-primary); }
+    .c2 { position:relative; display:flex; align-items:center; gap:14px; }
+    .c2-coin { position:relative; display:block; width:78px; height:84px; flex-shrink:0; padding:0; border:0; background:none; border-radius:50%; -webkit-tap-highlight-color:transparent; }
+    .c2-coin:focus-visible { outline:2px solid var(--btc); outline-offset:4px; }
+    .c2-edge { position:absolute; left:0; top:6px; width:78px; height:78px; border-radius:50%; background:linear-gradient(180deg, #a85b06, #5e3203); box-shadow:0 8px 18px -6px rgba(0,0,0,.6); }
+    .c2-face { position:absolute; left:0; top:0; width:78px; height:78px; border-radius:50%; overflow:hidden; isolation:isolate;
+      background:radial-gradient(circle at 50% 35%, rgba(255,255,255,.07), rgba(20,14,6,.92) 70%); box-shadow:inset 0 0 0 3px #e8892a, inset 0 0 0 5px rgba(0,0,0,.35), inset 0 -6px 12px rgba(0,0,0,.5); }
+    .c2-liq { position:absolute; left:0; right:0; bottom:0; height:0; background:linear-gradient(180deg, #ffb347, #F7931A 45%, #b45f05); z-index:0; }
+    .c2-w { position:absolute; left:0; bottom:calc(100% - 1px); width:200%; height:8px; animation:c2Wave 2.4s linear infinite; }
+    .c2-w svg { width:100%; height:100%; display:block; } .c2-w path { fill:#ffb347; }
+    .c2-w.w2 { animation-duration:3.6s; animation-direction:reverse; opacity:.55; height:10px; } .c2-w.w2 path { fill:#ffd08a; }
+    @keyframes c2Wave { to { transform:translateX(-50%); } }
+    .c2-liq i { position:absolute; bottom:4px; width:4px; height:4px; border-radius:50%; background:rgba(255,240,210,.75); animation:c2Bub 2.6s ease-in infinite; }
+    .c2-liq i:nth-of-type(1) { left:30%; } .c2-liq i:nth-of-type(2) { left:55%; animation-delay:.9s; width:3px; height:3px; } .c2-liq i:nth-of-type(3) { left:72%; animation-delay:1.7s; }
+    @keyframes c2Bub { 0% { transform:translateY(0); opacity:0; } 20% { opacity:1; } 100% { transform:translateY(-40px); opacity:0; } }
+    .c2-sym { position:absolute; inset:0; display:grid; place-items:center; z-index:1; font:900 2rem/1 system-ui,sans-serif; color:#fff7e6; text-shadow:0 1px 0 rgba(0,0,0,.35), 0 0 10px rgba(0,0,0,.35); }
+    .c2-gloss { position:absolute; left:14%; top:8%; width:52%; height:30%; border-radius:50%; z-index:2; background:linear-gradient(180deg, rgba(255,255,255,.35), rgba(255,255,255,0)); transform:rotate(-20deg); pointer-events:none; }
+    .c2-coin:active .c2-face { transform:translateY(3px); } .c2-coin:active .c2-edge { top:4px; }
+    @media (prefers-reduced-motion: reduce) { .c2-w, .c2-liq i { animation:none; } }
+    .c2-txt { flex:1; min-width:0; }
+    .c2-k { font-size:.72rem; font-weight:700; color:var(--text-secondary); }
+    .c2-big { font-family:var(--serif); font-size:1.6rem; font-weight:600; color:var(--text-primary); line-height:1.15; }
+    .c2-acc { display:flex; flex-direction:column; align-items:center; flex-shrink:0; font-size:.66rem; color:var(--text-secondary); }
+    .c2-acc b { font-family:var(--serif); font-size:1.25rem; color:#F7931A; display:inline-flex; height:1.25em; overflow:hidden; line-height:1.25; }
+    .c2-stack { margin-bottom:4px; }
+    .cs { position:relative; display:block; width:32px; }
+    .cs-c { position:absolute; width:32px; height:17px; }
+    .cs-e { position:absolute; left:0; right:0; top:5px; height:12px; border-radius:50%; background:repeating-linear-gradient(90deg, #8a4a04 0 1.5px, #c9700a 1.5px 3px); box-shadow:inset 0 -2px 2px rgba(0,0,0,.35), 0 1px 2px rgba(0,0,0,.4); }
+    .cs-f { position:absolute; left:0; right:0; top:0; height:12px; border-radius:50%; background:radial-gradient(ellipse at 40% 35%, #ffe0a3, #F7931A 55%, #b8620a); box-shadow:inset 0 0 0 1.5px #ffc46b, inset 0 0 0 3px rgba(150,80,5,.45); display:grid; place-items:center; }
+    .cs-f b { font:900 11px/1 system-ui,sans-serif; color:#fff5e0; transform:scaleY(.5); text-shadow:0 1px 0 rgba(120,60,0,.6); }
+    /* ---------- Modo piscina: una piscina por pool (Wallets → DeFi y detalle de la pool) ---------- */
+    .pond-row { display:flex; gap:10px; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; padding:2px 2px 6px; }
+    .pond-row::-webkit-scrollbar { display:none; }
+    .pond { scroll-snap-align:start; flex:0 0 78%; max-width:300px; min-width:0; text-align:left; font:inherit; color:var(--text-primary); cursor:pointer;
+      border-radius:18px; background:var(--surface-inner); border:1px solid var(--glass-border); padding:10px; transition:transform .15s; }
+    .pond:active { transform:scale(.98); }
+    .pond-one { overflow:visible; padding:0 0 4px; margin-bottom:12px; }
+    .pond-one .pond { flex:1 1 auto; max-width:none; cursor:default; }
+    .pond-one .pond:active { transform:none; }
+    .pond-one .pond-tank { height:170px; }
+    .pond-one .pond-f { display:none; }
+    .pond-seg { display:inline-flex; gap:2px; padding:3px; border-radius:999px; background:var(--surface-inner); border:1px solid var(--glass-border); margin-bottom:10px; }
+    .pond-seg button { font:inherit; font-size:.78rem; font-weight:700; color:var(--text-secondary); background:none; border:0; border-radius:999px; min-height:34px; padding:0 14px; cursor:pointer; }
+    .pond-seg button[aria-pressed="true"] { background:var(--pill-on-bg); color:var(--pill-on-ink); box-shadow:inset 0 0 0 1px var(--pill-on-ring); }
+    .pond-seg button:focus-visible { outline:2px solid var(--btc); outline-offset:2px; }
+    .pond:focus-visible { outline:2px solid var(--btc); outline-offset:2px; }
+    .pond-h { display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:8px; }
+    .pond-h b { font-size:.9rem; } .pond-h small { color:var(--text-secondary); font-weight:600; font-size:.75rem; }
+    .pond-tank { --ca:#F3BA2F; --cb:#627EEA; --lvl:60%; position:relative; height:140px; overflow:hidden; border-radius:16px; isolation:isolate;
+      background:linear-gradient(180deg, rgba(255,255,255,.02), rgba(255,255,255,.06)); border:1px solid var(--glass-border); box-shadow:inset 0 8px 18px rgba(0,0,0,.35); }
+    .pond-liq { position:absolute; left:0; right:0; bottom:0; height:var(--lvl); transition:height 1.2s cubic-bezier(.22,1,.36,1);
+      background:linear-gradient(90deg, color-mix(in srgb, var(--ca) 80%, #000), color-mix(in srgb, var(--cb) 80%, #000)); }
+    .pond-liq::before { content:""; position:absolute; inset:0; background:linear-gradient(180deg, rgba(255,255,255,.22), transparent 35%, rgba(0,0,0,.22)); }
+    .pond-liq::after { content:""; position:absolute; inset:0; opacity:.2; mix-blend-mode:overlay;
+      background:repeating-radial-gradient(ellipse at 30% 40%, rgba(255,255,255,.9) 0 2px, transparent 3px 26px); animation:pondCaust 9s linear infinite; }
+    @keyframes pondCaust { to { background-position:120px 40px; } }
+    .pond-wave { position:absolute; left:0; width:200%; height:14px; top:-11px; animation:pondWave 4.2s linear infinite; }
+    .pond-wave.w2 { top:-8px; opacity:.6; animation-duration:6.5s; animation-direction:reverse; }
+    @keyframes pondWave { to { transform:translateX(-50%); } }
+    .pond-tank.out .pond-liq { filter:grayscale(.85) brightness(.75); }
+    .pond-tank.out .pond-wave { animation-duration:14s; }
+    .pond-tank.out .pond-bub { display:none; }
+    .pond-base { position:absolute; left:0; right:0; bottom:60%; border-top:2px dashed rgba(255,255,255,.55); z-index:3; }
+    .pond-base i { position:absolute; left:6px; top:3px; font-style:normal; font-size:.68rem; font-weight:800; color:#fff; background:rgba(0,0,0,.55); padding:1px 6px; border-radius:6px; white-space:nowrap; }
+    .pond-bub { position:absolute; bottom:-10px; width:var(--sz); height:var(--sz); border-radius:50%; z-index:2; opacity:0;
+      background:radial-gradient(circle at 35% 30%, #fff8, #E8E32B 55%, #a99f0a); box-shadow:0 0 8px rgba(232,227,43,.6);
+      animation:pondRise var(--d) ease-in infinite; animation-delay:var(--dl); }
+    @keyframes pondRise { 10% { opacity:.95; } 85% { opacity:.9; } 100% { transform:translate(var(--sw), calc(-1 * var(--h))); opacity:0; } }
+    .pond-float { position:absolute; left:50%; z-index:4; display:flex; transform:translate(-50%, -70%); animation:pondBob 3.4s ease-in-out infinite; }
+    .pond-float .pfx-coin { position:relative; margin:0; --s:32px; }
+    .pond-float .pfx-coin + .pfx-coin { margin-left:-11px; }
+    @keyframes pondBob { 50% { transform:translate(-50%, -58%) rotate(-4deg); } }
+    .pond-f { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:4px; margin-top:8px; text-align:center; }
+    .pond-f div { font-size:.72rem; color:var(--text-secondary); font-weight:600; }
+    .pond-f b { display:block; font-family:var(--serif); font-size:.98rem; color:var(--text-primary); font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .pond-empty { padding:14px; text-align:center; }
+    @media (prefers-reduced-motion: reduce) { .pond-wave, .pond-liq::after, .pond-float { animation:none; } .pond-bub { display:none; } }
     /* ---------- Animaciones de pools y compras: monedas 3D en una tarjeta flotante ---------- */
     .pfx { position:fixed; inset:0; z-index:10002; pointer-events:none; display:flex; justify-content:center; align-items:flex-start; padding-top:max(14vh, 70px); }
     .pfx-card { position:relative; width:min(340px, 92vw); border-radius:22px; overflow:hidden; isolation:isolate; padding:12px 12px 10px;
@@ -2086,6 +2155,7 @@ html[data-skin="ledger"][data-theme="light"] {--text-muted:#6d6f73; --emerald:#1
         </div>
       </div>
 
+
       <div class="glass-card mb-3">
         <div class="flex flex-wrap justify-between items-center gap-2 mb-2">
           <div>
@@ -2459,7 +2529,8 @@ html[data-skin="ledger"][data-theme="light"] {--text-muted:#6d6f73; --emerald:#1
           </div>
           <button class="btn btn-glass btn-sm" onclick="openRanksModal()">🏆 Ver los 20 Rangos</button>
         </div>
-        <div class="grid grid-2-lg">
+        <div id="citadelViz"></div>
+        <div class="grid grid-2-lg" style="display:none">
           <div>
             <div class="flex justify-between xs bold mb-1">
               <span>Meta Global (<span id="rankBtcHave">--</span> / <span id="rankBtcNeed">--</span> BTC)</span>
@@ -2958,7 +3029,7 @@ html[data-skin="ledger"][data-theme="light"] {--text-muted:#6d6f73; --emerald:#1
         const t = i / n, u = 1 - t;
         kf.push({ transform: `translate(${u * u * from.x + 2 * u * t * cx + t * t * to.x}px,${u * u * from.y + 2 * u * t * cy + t * t * to.y}px) scale(${s0 + (s1 - s0) * t}) rotate(${rot * t}deg)`, opacity: fade && t > .8 ? (1 - t) * 5 : 1 });
       }
-      return el.animate(kf, { duration: dur, delay, easing, fill: 'forwards' }).finished;
+      return el.animate(kf, { duration: dur, delay, easing, fill: 'both' }).finished;
     }
     function pfxRing(st, p, color, size = 70) {
       if (pfxRM()) return;
@@ -3147,14 +3218,112 @@ html[data-skin="ledger"][data-theme="light"] {--text-muted:#6d6f73; --emerald:#1
         const dx = pfxPt(cb, st).x - pfxPt(ca, st).x;
         haptic([18, 30, 18]);
         if (pfxRM()) ca.style.opacity = 0;
-        else await ca.animate([{ transform: 'translate(0,0) scale(1)', opacity: 1 }, { opacity: 1, offset: .7 }, { transform: `translate(${dx}px,-6px) scale(.25)`, opacity: 0 }], { duration: 700, easing: 'cubic-bezier(.65,0,.35,1)', fill: 'forwards' }).finished;
-        pfxPulse(cb, 1.14); pfxRing(st, pfxPt(cb, st), pfxColor(sym), 110);
+        else {
+          // Nuevo: se agacha, salta alto dando dos vueltas y cae dentro; la comprada lo «recoge» con un rebote
+          const kf = [{ transform: 'translate(0,0) scale(1,1) rotateY(0deg)', opacity: 1, offset: 0 }, { transform: 'translate(0,8px) scale(1.15,.8) rotateY(0deg)', opacity: 1, offset: .12 }];
+          for (let i = 1; i <= 10; i++) { const t = i / 10, x = dx * t, y = -82 * 4 * t * (1 - t); kf.push({ transform: `translate(${x}px,${y}px) scale(${1.1 - .7 * t * t}) rotateY(${720 * t}deg)`, opacity: t > .92 ? 0 : 1, offset: .12 + .88 * t }); }
+          const trail = [];
+          for (let k = 0; k < 4; k++) {   // estela de monedas pequeñas que siguen el salto
+            const m = pfxCoin(paySym, 30); L.querySelector('.slot').append(m); Object.assign(m.style, { left: '50%', top: '70px', opacity: 0 });
+            trail.push(m.animate(kf.map(f => ({ ...f, opacity: f.offset > .12 ? (f.opacity ? .55 - k * .1 : 0) : 0 })), { duration: 900, delay: 90 + k * 70, easing: 'linear', fill: 'forwards' }).finished.then(() => m.remove()));
+          }
+          await ca.animate(kf, { duration: 900, easing: 'linear', fill: 'forwards' }).finished;
+          cb.animate([{ transform: 'translateY(0) scale(1,1)' }, { transform: 'translateY(10px) scale(1.18,.82)', offset: .3 }, { transform: 'translateY(-14px) scale(.94,1.08)', offset: .65 }, { transform: 'translateY(0) scale(1,1)' }], { duration: 560, easing: 'cubic-bezier(.22,1,.36,1)' });
+          for (let k = 0; k < 8; k++) {   // chispas al caer
+            const sp = document.createElement('i'); sp.className = 'pfx-spark'; sp.style.setProperty('--c', pfxColor(sym)); st.append(sp);
+            const c0 = pfxPt(cb, st), a = Math.PI * 2 * k / 8;
+            sp.animate([{ transform: `translate(${c0.x}px,${c0.y}px) scale(1)`, opacity: 1 }, { transform: `translate(${c0.x + Math.cos(a) * 70}px,${c0.y + Math.sin(a) * 50}px) scale(.3)`, opacity: 0 }], { duration: 650, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' }).finished.then(() => sp.remove());
+          }
+        }
+        pfxRing(st, pfxPt(cb, st), pfxColor(sym), 110);
         st.closest('.pfx').style.setProperty('--ca', pfxColor(sym));
         pfxOdo(L.querySelector('.q'), '0'); pfxOdo(R.querySelector('.q'), '+' + (discreteMode ? '••••' : fmtTok(qty)));
         pfxCheck(st, { x: st.offsetWidth / 2, y: 90 });
         pfxHide(st, 1500);
       });
     }
+    // 💰 Venta registrada: la moneda del token gira y salen monedas de la stable que caen en fila (más ganancia, más monedas)
+    function pfxSell(sym, qty, recvSym, usd, realized) {
+      pfxRun(async () => {
+        const gain = realized >= 0, gc = gain ? '#10b981' : '#ef4444';
+        const st = pfxShow('💰 Venta registrada', pfxColor(sym), pfxColor(recvSym));
+        st.style.height = '250px';
+        const res = document.createElement('div');
+        Object.assign(res.style, { position: 'absolute', left: 0, right: 0, bottom: '14px', textAlign: 'center' });
+        res.innerHTML = `<div style="font-size:.75rem;color:var(--text-secondary);font-weight:600">Ganancia realizada</div><div class="pfx-val" style="color:${gc}"></div>`;
+        st.append(res);
+        const rv = res.querySelector('.pfx-val'); pfxOdo(rv, (gain ? '+' : '−') + '$0.00', false);
+        const showRes = () => pfxOdo(rv, discreteMode ? '••••' : (gain ? '+' : '−') + fmtUSD(Math.abs(realized)).replace('-', ''));
+        haptic([18, 30, 18]);
+        const W = st.offsetWidth, c = { x: W / 2, y: 78 }, coin = pfxCoin(sym, 84); st.append(coin);
+        coin.style.transform = `translate(${c.x}px,${c.y}px)`;
+        await pfxWait(380);
+        if (!pfxRM()) await coin.animate([{ transform: `translate(${c.x}px,${c.y}px) rotateY(0deg)` }, { transform: `translate(${c.x}px,${c.y}px) rotateY(90deg)`, opacity: 1 }, { transform: `translate(${c.x}px,${c.y}px) rotateY(90deg)`, opacity: 0 }], { duration: 420, easing: 'cubic-bezier(.65,0,.35,1)', fill: 'forwards' }).finished;
+        else coin.style.opacity = 0;
+        const n = gain ? Math.max(3, Math.min(7, 3 + Math.round(realized / 40))) : 3, gap = 30, x0 = W / 2 - (n - 1) * gap / 2;
+        const jobs = [];
+        for (let i = 0; i < n; i++) {
+          const m = pfxCoin(recvSym, 28); st.append(m); if (!gain) m.style.filter = 'saturate(.35) brightness(.85)';
+          jobs.push(pfxFly(m, c, { x: x0 + i * gap, y: 160 }, { dur: 560, delay: i * 90, lift: -50 - Math.random() * 20, rot: 0, s0: .5, s1: 1, easing: 'cubic-bezier(.34,1.3,.64,1)' }).then(() => haptic(5)));
+        }
+        await Promise.all(jobs); showRes();
+        pfxHide(st, 1500);
+      });
+    }
+
+    // 🏰 Camino a la Ciudadela: moneda 3D que se llena de líquido con el siguiente 1 % y contador de logros acumulados
+    const CIT_KEY = 'investor_os_cit_blocks';
+    let citLast = -1;
+    function citDates(n) {
+      let d = {}; try { d = JSON.parse(localStorage.getItem(CIT_KEY) || '{}') || {}; } catch (e) {}
+      let ch = false; for (let i = 1; i <= n; i++) if (!d[i]) { d[i] = localDay(); ch = true; }
+      if (ch) try { localStorage.setItem(CIT_KEY, JSON.stringify(d)); } catch (e) {}
+      return d;
+    }
+    // Rellena hasta el final, celebra y vuelve a empezar desde 0 si se ha completado un 1 %
+    async function citFill(el, prop, fmt, a, b, gained, onFull) {
+      el.style[prop] = fmt(b);
+      if (pfxRM()) { if (gained && onFull) onFull(); return; }
+      if (gained) {
+        await el.animate([{ [prop]: fmt(a) }, { [prop]: fmt(1) }], { duration: 560, easing: 'cubic-bezier(.4,0,.2,1)' }).finished;
+        if (onFull) onFull();
+        await el.animate([{ [prop]: fmt(1) }, { [prop]: fmt(1), offset: .35 }, { [prop]: fmt(0), offset: .36 }, { [prop]: fmt(b) }], { duration: 900, easing: 'cubic-bezier(.22,1,.36,1)' }).finished;
+      } else if (Math.abs(a - b) > 1e-4) await el.animate([{ [prop]: fmt(a) }, { [prop]: fmt(b) }], { duration: 800, easing: 'cubic-bezier(.22,1,.36,1)' }).finished;
+    }
+    function renderCitadel(pct, goalBtc) {
+      const host = document.getElementById('citadelViz'); if (!host) return;
+      const N = Math.min(100, Math.floor(pct + 1e-9)), frac = N >= 100 ? 1 : pct - N;
+      const fresh = citLast < 0 || !document.querySelector('#citadelViz .c2'), prevN = fresh ? N : Math.min(100, Math.floor(citLast + 1e-9));
+      const a = fresh ? 0 : (prevN >= 100 ? 1 : citLast - prevN), gained = !fresh && N > prevN;
+      citLast = pct;
+      const dates = citDates(N);
+      const per = (goalBtc || 0) / 100, left = Math.max(0, (1 - frac) * per), sats = Math.round(left * 1e8);
+      const leftTxt = discreteMode ? '••••' : sats < 1e6 ? sats.toLocaleString('es-ES') + ' sats' : left.toFixed(4) + ' BTC';
+      const nextLbl = N >= 100 ? '¡Ciudadela completa!' : per > 0 ? `Te faltan <b>${leftTxt}</b> para el ${N + 1} %` : `Siguiente: ${N + 1} %`;
+      const pctTxt = N >= 100 ? '100' : pct.toFixed(2);
+      const lastTxt = N ? `Último: ${N} % · ${citFmtDate(dates[N])}` : 'Tu primer logro llega al 1 %';
+      const celebrate = () => { haptic([12, 20, 12]); toast(N - prevN === 1 ? `⛏️ ¡${N} % conseguido!` : `⛏️ ¡Hasta el ${N} %!`, '🏰'); };
+      host.innerHTML = `<div class="c2"><span class="c2-coin"><span class="c2-edge"></span><span class="c2-face"><span class="c2-liq"><span class="c2-w w1"><svg viewBox="0 0 120 12" preserveAspectRatio="none"><path d="M0 6 Q15 0 30 6 T60 6 T90 6 T120 6 V12 H0Z"/></svg></span><span class="c2-w w2"><svg viewBox="0 0 120 12" preserveAspectRatio="none"><path d="M0 6 Q15 0 30 6 T60 6 T90 6 T120 6 V12 H0Z"/></svg></span><i></i><i></i><i></i></span><span class="c2-sym">₿</span><span class="c2-gloss"></span></span></span>
+        <div class="c2-txt"><div class="c2-k">Llenando el ${Math.min(100, N + 1)} %</div><div class="c2-big">${pctTxt}%</div><div class="c2-left">${nextLbl}</div></div>
+        <div class="c2-acc"><div class="c2-stack">${citStack(N)}</div><b id="c2n"></b><span>conseguidos</span></div></div>
+        <div class="c1-cnt">${lastTxt}</div>`;
+      const cnt = host.querySelector('#c2n'); pfxOdo(cnt, String(gained ? prevN : N), false);
+      citFill(host.querySelector('.c2-liq'), 'height', x => (x * 100).toFixed(2) + '%', a, frac, gained, () => {
+        celebrate(); pfxOdo(cnt, String(N));
+        const coin = host.querySelector('.c2-coin');
+        if (!pfxRM()) { coin.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.12)' }, { transform: 'scale(1)' }], { duration: 450, easing: 'cubic-bezier(.34,1.4,.64,1)' });
+          const m = pfxCoin('BTC', 22); m.style.position = 'absolute'; host.querySelector('.c2').append(m);
+          const c = coin.getBoundingClientRect(), d = cnt.getBoundingClientRect(), o = host.querySelector('.c2').getBoundingClientRect();
+          pfxFly(m, { x: c.left - o.left + c.width / 2, y: c.top - o.top + c.height / 2 }, { x: d.left - o.left + d.width / 2, y: d.top - o.top }, { dur: 620, lift: -40, s0: 1, s1: .5 }).then(() => m.remove()); }
+      });
+    }
+    // Pila de monedas reales (canto estriado + cara con ₿) junto a "conseguidos"
+    function citStack(N) {
+      const n = Math.min(6, Math.max(1, Math.ceil(N / 15))); let h = '';
+      for (let i = 0; i < n; i++) h += `<span class="cs-c ${i === n - 1 ? 'top' : ''}" style="bottom:${i * 5}px;left:${[0, 1.5, -1, 1, -1.5, .5][i]}px"><span class="cs-e"></span><span class="cs-f">${i === n - 1 ? '<b>₿</b>' : ''}</span></span>`;
+      return `<span class="cs" style="height:${(n - 1) * 5 + 17}px;${N ? '' : 'opacity:.3;filter:grayscale(1)'}">${h}</span>`;
+    }
+    const citFmtDate = s => { const [y, m, dd] = String(s).split('-'); return `${+dd} ${['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'][+m - 1]}`; };
     // Símbolo de la stable con la que se paga (para la moneda de la animación de compra)
     function pfxPaySym(pay) {
       const words = String((pay && pay.label) || '').toUpperCase().split(/[^A-Z0-9]+/).filter(Boolean);
@@ -4747,7 +4916,9 @@ html[data-skin="ledger"][data-theme="light"] {--text-muted:#6d6f73; --emerald:#1
               <h3 class="small bold c-btc">Pools DeFi (Pulsa para abrir detalle)</h3>
               <span class="badge b-btc">${poolList.length} pools</span>
             </div>
-            <div class="grid grid-2-lg">
+            ${poolList.length ? `<div class="pond-seg" role="group" aria-label="Vista de las pools"><button type="button" aria-pressed="${pondView() === 'pond'}" onclick="setPondView('pond')">🏊 Piscinas</button><button type="button" aria-pressed="${pondView() === 'list'}" onclick="setPondView('list')">☰ Lista</button></div>` : ''}
+            ${pondView() === 'pond' && poolList.length ? '<div class="pond-row" id="pondRow" tabindex="0" role="region" aria-label="Tus pools: desliza de lado"></div><div class="xs muted mt-1">Toca una piscina para abrir su pool</div>' : ''}
+            <div class="grid grid-2-lg" ${pondView() === 'pond' && poolList.length ? 'style="display:none"' : ''}>
               ${poolList.map(p => {
                 const roi = p.baseCapital > 0 ? ((p.currentVal - p.baseCapital) / p.baseCapital) * 100 : 0;
                 return `
@@ -4791,6 +4962,7 @@ html[data-skin="ledger"][data-theme="light"] {--text-muted:#6d6f73; --emerald:#1
               </table>
             </div>
           </div>`;
+        try { renderPond(document.getElementById('pondRow'), poolList); } catch (e) { console.error(e); }
       } else {
         const targetW = activeWalletFilter === 'ALL' ? ((state.wallets.find(w => (Number(state.perps.freeMargin[w.id]) || 0) > 0) || state.wallets[0] || { id: 'W1' }).id) : activeWalletFilter;
         const posList = state.perps.positions.filter(matchW);
@@ -5590,6 +5762,7 @@ html[data-skin="ledger"][data-theme="light"] {--text-muted:#6d6f73; --emerald:#1
         badge: `Fase ${p.phase} · ${wObj.code} · ${p.status}`,
         title: `${p.pair} · ${p.proto}`,
         body: `
+          <div class="pond-row pond-one" id="pondOne"></div>
           <!-- 1. 2x2 KPI Grid -->
           <div class="grid grid-2 mb-3">
             <div class="pool-kpi-card">
@@ -5768,6 +5941,7 @@ html[data-skin="ledger"][data-theme="light"] {--text-muted:#6d6f73; --emerald:#1
           <button type="button" class="btn-del-pool" onclick="deletePoolConfirm('${p.id}')">${ICONS_S7.trash} <span>Eliminar Pool</span></button>
           <button type="button" class="btn btn-ghost" onclick="closeModal()">Cerrar</button>`
       });
+      try { renderPond(document.getElementById('pondOne'), [p], true); } catch (er) { console.error(er); }
     }
 
     function logEarnedFeeToken(e, id) {
@@ -6375,6 +6549,7 @@ html[data-skin="ledger"][data-theme="light"] {--text-muted:#6d6f73; --emerald:#1
         document.getElementById('rankOverallBar').style.width = overallPct.toFixed(2) + '%';
         document.getElementById('rankNextBar').style.width = nextPct.toFixed(1) + '%';
       });
+      try { renderCitadel(overallPct, col5Btc); } catch (e) { console.error(e); }
 
       document.getElementById('retKpiLoan').textContent = discreteMode ? '••••' : fmtUSD0(baseLoan) + '/m';
       document.getElementById('retKpiLoanSub').textContent = N.live
@@ -7146,6 +7321,52 @@ html[data-skin="ledger"][data-theme="light"] {--text-muted:#6d6f73; --emerald:#1
     }
     document.addEventListener('visibilitychange', () => { if (!document.hidden && bgfx.mode !== 'none' && !bgfx.raf) { bgfx.last = 0; bgfx.raf = requestAnimationFrame(bgfxLoop); } });
     bgfxStart();
+
+    // ---------- Modo piscina: el agua sube y baja con el valor; la línea discontinua es tu bolsillo ----------
+    const POND_VIEW_KEY = 'investor_os_pond_view';
+    function pondView() { try { return localStorage.getItem(POND_VIEW_KEY) || 'pond'; } catch (e) { return 'pond'; } }
+    function setPondView(v) { try { localStorage.setItem(POND_VIEW_KEY, v); } catch (e) {} renderAll(); }
+    // Piscinas: una por pool (Wallets → DeFi) o una grande dentro del detalle de la pool (single)
+    function renderPond(row, pools, single) {
+      if (!row) return;
+      pools = pools || [];
+      const data = pools.map(p => {
+        const val = Number(p.currentVal) || 0, b = Number(p.baseCapital) || 0;
+        return { p, val, b, out: p.status === 'Fuera de Rango', apy: poolApy(p).apy || 0, pnl: b > 0 ? (val / b - 1) * 100 : 0, lvl: b > 0 ? Math.max(6, Math.min(94, 60 * val / b)) : 50 };
+      });
+      const sig = JSON.stringify([discreteMode, data.map(d => [d.p.id, d.p.pair, d.val.toFixed(2), d.b, d.out, Math.round(d.apy)])]);
+      if (row.__sig === sig) return;
+      const same = row.__ids && row.__ids === data.map(d => d.p.id).join();
+      row.__sig = sig; row.__ids = data.map(d => d.p.id).join();
+      if (!pools.length) { row.innerHTML = `<div class="pond-empty xs muted">Aún no tienes pools. <a href="#" class="c-btc bold" onclick="event.preventDefault();openAddPoolModal()">Añade la primera</a>.</div>`; return; }
+      const stats = d => `<div>Valor<b>${dUSD(d.val)}</b></div><div>vs bolsillo<b class="${d.pnl >= 0 ? 'c-emerald' : 'c-crimson'}">${fmtPct(d.pnl)}</b></div><div>APY<b>${d.apy ? d.apy.toFixed(0) + '%' : '—'}</b></div>`;
+      if (same) {   // solo cambian los números: se mueve el agua sin rehacer las burbujas
+        data.forEach((d, i) => {
+          const c = row.children[i]; if (!c) return;
+          c.querySelector('.pond-liq').style.setProperty('--lvl', d.lvl + '%'); c.querySelector('.pond-float').style.bottom = d.lvl + '%';
+          c.querySelector('.pond-tank').classList.toggle('out', d.out);
+          c.querySelector('.pond-f').innerHTML = stats(d); c.querySelector('.pond-base i').textContent = 'Bolsillo ' + dUSD(d.b);
+          const ch = c.querySelector('.badge'); ch.className = 'badge ' + (d.out ? 'b-amber' : 'b-green'); ch.textContent = d.out ? 'Fuera de rango' : 'En rango';
+        });
+        return;
+      }
+      const wave = (cls, d) => `<svg class="pond-wave ${cls}" viewBox="0 0 200 14" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" fill="rgba(255,255,255,${cls ? .18 : .32})"/></svg>`;
+      const W1 = 'M0 7 Q 12.5 0 25 7 T 50 7 T 75 7 T 100 7 T 125 7 T 150 7 T 175 7 T 200 7 V14 H0Z', W2 = 'M0 7 Q 16 2 33 7 T 66 7 T 100 7 T 133 7 T 166 7 T 200 7 V14 H0Z';
+      row.innerHTML = data.map(d => {
+        const n = Math.round(Math.min(14, d.apy / 4)); let bub = '';
+        for (let i = 0; i < n; i++) bub += `<i class="pond-bub" style="left:${6 + Math.random() * 88}%;--sz:${4 + Math.random() * 6}px;--d:${2.6 + Math.random() * 2.4}s;--dl:${-Math.random() * 5}s;--sw:${(Math.random() - .5) * 24}px;--h:${140 * d.lvl / 100}px"></i>`;
+        return `<${single ? 'div' : 'button type="button"'} class="pond" ${single ? '' : `onclick="openPoolDetail('${escapeHtml(d.p.id)}')" title="Abrir la pool"`}>
+          <div class="pond-h"><div><b>${escapeHtml(d.p.pair)}</b> <small>· ${escapeHtml(d.p.proto || '')}</small></div><span class="badge ${d.out ? 'b-amber' : 'b-green'}">${d.out ? 'Fuera de rango' : 'En rango'}</span></div>
+          <div class="pond-tank ${d.out ? 'out' : ''}" style="--ca:${pfxColor(d.p.tokenA)};--cb:${pfxColor(d.p.tokenB)}" aria-hidden="true">
+            <div class="pond-liq" style="--lvl:${d.lvl}%">${wave('', W1)}${wave('w2', W2)}</div>${bub}
+            <div class="pond-base"><i>Bolsillo ${dUSD(d.b)}</i></div>
+            <div class="pond-float" style="bottom:${d.lvl}%"></div>
+          </div>
+          <div class="pond-f">${stats(d)}</div></${single ? 'div' : 'button'}>`;
+      }).join('');
+      data.forEach((d, i) => row.children[i].querySelector('.pond-float').append(pfxCoin(d.p.tokenA, single ? 40 : 32), pfxCoin(d.p.tokenB, single ? 40 : 32)));
+    }
+
 
     function renderAll() {
       updateBackupReminderUI();
@@ -8234,7 +8455,7 @@ html[data-skin="ledger"][data-theme="light"] {--text-muted:#6d6f73; --emerald:#1
       state.sales.unshift(rec);
       state.notes.unshift({ id: 'n-' + Date.now(), date, cat: 'Venta', text: `Venta de ${fmtTok(qty)} ${t} a ${fmtUSD(price)} (${fmtUSD(qty * price)}) desde ${sp.walletId}. Ganancia realizada: ${(realized >= 0 ? '+' : '') + fmtUSD(realized)}.` + (trId ? ' Tramo del plan completado.' : '') + (rec.recv.key !== 'none' ? ` Cobrado en ${rec.recv.label}: ahora ${fmtUSD(rec.recv.left)}.` : '') });
       saveState(true); closeModal(); renderAll(); evaluateRiskAlerts(true);
-      try { triggerFeesAnim(); } catch (er) {}
+      pfxSell(t, qty, rec.recv && rec.recv.key !== 'none' ? pfxPaySym(rec.recv) : 'USDC', qty * price, realized);
       toast(`Venta registrada: ${realized >= 0 ? '+' : ''}${fmtUSD(realized)}`, '💰');
     }
     function undoSell(id) {
@@ -8640,5 +8861,6 @@ html[data-skin="ledger"][data-theme="light"] {--text-muted:#6d6f73; --emerald:#1
   plegables(document.getElementById('sec-' + (typeof activeTab === 'string' ? activeTab : 'resumen')));
 })();
   </script>
+
 </body>
 </html>
