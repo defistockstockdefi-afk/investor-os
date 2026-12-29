@@ -1688,6 +1688,22 @@
     .cs-e { position:absolute; left:0; right:0; top:5px; height:12px; border-radius:50%; background:repeating-linear-gradient(90deg, #8a4a04 0 1.5px, #c9700a 1.5px 3px); box-shadow:inset 0 -2px 2px rgba(0,0,0,.35), 0 1px 2px rgba(0,0,0,.4); }
     .cs-f { position:absolute; left:0; right:0; top:0; height:12px; border-radius:50%; background:radial-gradient(ellipse at 40% 35%, #ffe0a3, #F7931A 55%, #b8620a); box-shadow:inset 0 0 0 1.5px #ffc46b, inset 0 0 0 3px rgba(150,80,5,.45); display:grid; place-items:center; }
     .cs-f b { font:900 11px/1 system-ui,sans-serif; color:#fff5e0; transform:scaleY(.5); text-shadow:0 1px 0 rgba(120,60,0,.6); }
+    /* ---------- Bloques neón: tonos azul noche + naranja brillante ---------- */
+    html.fx-neon:not([data-theme="light"]) { --bg-base:#050a17; }
+    html.fx-neon:not([data-theme="light"]) body { background-color:#050a17; }
+    html.fx-neon .ei { color:#ffb24a; filter:drop-shadow(0 0 2.5px rgba(255,140,20,.75)); }
+    html.fx-neon .ei .a { stroke:#ffd08a; } html.fx-neon .ei .af { fill:#ffd08a; }
+    html.fx-neon .b-nav-btn .nav-svg { filter:drop-shadow(0 0 2px rgba(255,140,20,.55)); }
+    html.fx-neon .b-nav-btn .nav-svg [stroke] { stroke:#d9893a; }
+    html.fx-neon .b-nav-btn.active .nav-svg [stroke] { stroke:#ffb24a; }
+    html.fx-neon .b-nav-btn .svg-fill-base { fill:rgba(255,150,40,.12); }
+    html.fx-neon .btc-emblem { box-shadow:0 0 14px -2px rgba(255,140,20,.7); }
+    html.fx-neon:not([data-theme="light"]) .glass-card { border-color:rgba(255,160,60,.28); box-shadow:0 0 0 1px rgba(255,150,40,.08), 0 10px 30px -14px rgba(255,130,20,.35); }
+    /* Iconos de los rangos: naranja con brillo, como bloques de neón */
+    .rk-emo { display:inline-block; filter:grayscale(1) sepia(1) saturate(6) hue-rotate(-12deg) brightness(1.15) drop-shadow(0 0 3px rgba(255,140,20,.85)); }
+    #rankEmojiBox .ei, #rankCurrentTitle .ei, #rankNextSub .ei, .rk-table .ei { color:#ffb24a; filter:drop-shadow(0 0 2.5px rgba(255,140,20,.8)); }
+    #rankEmojiBox .ei .a, #rankCurrentTitle .ei .a, #rankNextSub .ei .a, .rk-table .ei .a { stroke:#ffd08a; }
+    #rankEmojiBox { box-shadow:0 0 0 1px rgba(255,160,60,.45), 0 0 18px -4px rgba(255,140,20,.6); }
     /* ---------- Modo piscina: una piscina por pool (Wallets → DeFi y detalle de la pool) ---------- */
     .pond-row { display:flex; gap:10px; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; padding:2px 2px 6px; }
     .pond-row::-webkit-scrollbar { display:none; }
@@ -2520,11 +2536,11 @@ html[data-skin="ledger"][data-theme="light"] {--text-muted:#6d6f73; --emerald:#1
       <div class="glass-card featured mb-3">
         <div class="flex flex-wrap justify-between items-start gap-2 mb-3">
           <div class="flex items-center gap-2">
-            <div class="btc-emblem" style="width:46px;height:46px;font-size:1.5rem;" id="rankEmojiBox">🦐</div>
+            <div class="btc-emblem" style="width:46px;height:46px;font-size:1.5rem;" id="rankEmojiBox">🕶️</div>
             <div>
               <span class="badge b-btc mb-1">Camino a la Ciudadela</span>
-              <div class="bold small" id="rankCurrentTitle">🦐 Rumbo a Camarón</div>
-              <div class="xs muted" id="rankNextSub">Siguiente hito: 5% 🦐 Camarón</div>
+              <div class="bold small" id="rankCurrentTitle">🕶️ Leyendo el manifiesto</div>
+              <div class="xs muted" id="rankNextSub">Siguiente hito: 5% 📜 Lector del Manifiesto</div>
             </div>
           </div>
           <button class="btn btn-glass btn-sm" onclick="openRanksModal()">🏆 Ver los 20 Rangos</button>
@@ -3712,27 +3728,27 @@ html[data-skin="ledger"][data-theme="light"] {--text-muted:#6d6f73; --emerald:#1
     // =========================================================================
     // 4. BITCOIN RANKS & INITIAL STATE
     // =========================================================================
-    const BITCOIN_RANKS = [
-      { pct: 5, emoji: '🦐', name: 'Camarón (Iniciando Stacking)' },
-      { pct: 10, emoji: '🦀', name: 'Cangrejo (Acumulador Constante)' },
-      { pct: 15, emoji: '🐟', name: 'Pez (DCA Disciplinado)' },
-      { pct: 20, emoji: '🐙', name: 'Pulpo (Constructor de UTXO)' },
-      { pct: 25, emoji: '🐬', name: 'Delfín (Primer Cuarto de Meta)' },
-      { pct: 30, emoji: '🦈', name: 'Tiburón Menor (HODL Firme)' },
-      { pct: 35, emoji: '🛡️', name: 'Guardián de Bloques' },
-      { pct: 40, emoji: '⚡', name: 'Nodo Lightning' },
-      { pct: 45, emoji: '⛏️', name: 'Minero Estratégico' },
-      { pct: 50, emoji: '🌓', name: 'El Gran Halving (50%)' },
-      { pct: 55, emoji: '🧱', name: 'Arquitecto de Bloques' },
-      { pct: 60, emoji: '🛰️', name: 'Corredor de Nodos' },
-      { pct: 65, emoji: '🪙', name: 'Fortaleza HODL' },
-      { pct: 70, emoji: '🏛️', name: 'Titán del Dinero Duro' },
-      { pct: 75, emoji: '🐳', name: 'Ballena de Plata' },
-      { pct: 80, emoji: '👑', name: 'Individuo Soberano' },
-      { pct: 85, emoji: '🏰', name: 'Muralla de la Ciudadela' },
-      { pct: 90, emoji: '🐋', name: 'Gran Ballena Jorobada' },
-      { pct: 95, emoji: '🏔️', name: 'Cumbre Bloque Génesis' },
-      { pct: 100, emoji: '🏆', name: 'Ciudadela Satoshi (Libertad Total)' }
+    const BITCOIN_RANKS = [   // Escalera cypherpunk: un rango cada 5 % de la meta
+      { pct: 5, emoji: '📜', name: 'Lector del Manifiesto' },
+      { pct: 10, emoji: '🔑', name: 'Clave Pública' },
+      { pct: 15, emoji: '✍️', name: 'Firma PGP' },
+      { pct: 20, emoji: '📮', name: 'Remailer Anónimo' },
+      { pct: 25, emoji: '📧', name: 'Lista Cypherpunk' },
+      { pct: 30, emoji: '🧮', name: 'Hashcash' },
+      { pct: 35, emoji: '⛏️', name: 'Proof of Work' },
+      { pct: 40, emoji: '🧅', name: 'Nodo Tor' },
+      { pct: 45, emoji: '🏴', name: 'Criptoanarquista' },
+      { pct: 50, emoji: '💾', name: 'Código Libre' },
+      { pct: 55, emoji: '📄', name: 'Semilla Offline' },
+      { pct: 60, emoji: '🔐', name: 'Multisig' },
+      { pct: 65, emoji: '📴', name: 'Air-Gap' },
+      { pct: 70, emoji: '🗄️', name: 'Bóveda Cifrada' },
+      { pct: 75, emoji: '🚫', name: 'Sin Permiso' },
+      { pct: 80, emoji: '👤', name: 'Soberano Digital' },
+      { pct: 85, emoji: '🕸️', name: 'Red Descentralizada' },
+      { pct: 90, emoji: '👻', name: 'Fantasma de la Red' },
+      { pct: 95, emoji: '📃', name: 'Libro Blanco' },
+      { pct: 100, emoji: '🏆', name: 'Ciudadela Cypherpunk' }
     ];
 
     function getDefaultState() {
@@ -6508,6 +6524,14 @@ html[data-skin="ledger"][data-theme="light"] {--text-muted:#6d6f73; --emerald:#1
         adjM: r.monthly * Math.pow(1 + (r.inf || 0) / 100, yrs),
         col5Usd: baseLoan * 60 / ltvDec, col10Usd: baseLoan * 120 / ltvDec };
     }
+    // Envuelve los emojis de color en <span class="rk-emo"> para teñirlos de naranja
+    const RK_EMO = /(\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}|\p{Emoji_Modifier})*|#️⃣|\p{Regional_Indicator}{2})/u;
+    function rkWrapEmoji(root) {
+      if (!root) return;
+      const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), nodes = [];
+      while (w.nextNode()) if (RK_EMO.test(w.currentNode.nodeValue) && !w.currentNode.parentNode.closest('.rk-emo')) nodes.push(w.currentNode);
+      nodes.forEach(n => { const f = document.createDocumentFragment(); n.nodeValue.split(new RegExp(RK_EMO.source, 'gu')).forEach((part, i) => { if (!part) return; if (i % 2) { const sp = document.createElement('span'); sp.className = 'rk-emo'; sp.textContent = part; f.append(sp); } else f.append(part); }); n.replaceWith(f); });
+    }
     function openRanksModal() {
       const r = state.retire;
       const N = retNeeds(r);
@@ -6515,10 +6539,11 @@ html[data-skin="ledger"][data-theme="light"] {--text-muted:#6d6f73; --emerald:#1
       const have = getTotalBtc(), pct = req5y > 0 ? (have / req5y) * 100 : 0;
       openModal({
         badge: 'Escalera Bitcoiner', title: '🏆 Los 20 Rangos: Camino a la Ciudadela',
-        body: `<div class="table-wrap"><table><thead><tr><th>Meta</th><th>Rango</th><th class="text-right">BTC Req.</th><th class="text-center">Estado</th></tr></thead><tbody>
+        body: `<div class="table-wrap"><table class="rk-table"><thead><tr><th>Meta</th><th>Rango</th><th class="text-right">BTC Req.</th><th class="text-center">Estado</th></tr></thead><tbody>
           ${BITCOIN_RANKS.map(rk => `<tr><td class="bold c-btc">${rk.pct}%</td><td>${rk.emoji} ${rk.name}</td><td class="text-right bold">${dBTC(req5y * rk.pct / 100, 4)}</td><td class="text-center"><span class="badge ${pct >= rk.pct ? 'b-green' : 'b-amber'}">${pct >= rk.pct ? '✅ Logrado' : '⏳ En camino'}</span></td></tr>`).join('')}
         </tbody></table></div>`
       });
+      rkWrapEmoji(document.querySelector('.rk-table'));
     }
 
     function renderRetirement() {
@@ -6538,9 +6563,10 @@ html[data-skin="ledger"][data-theme="light"] {--text-muted:#6d6f73; --emerald:#1
       }
       const prevT = curR ? curR.pct : 0;
       const nextPct = nextR.pct > prevT ? Math.min(100, ((overallPct - prevT) / (nextR.pct - prevT)) * 100) : 100;
-      document.getElementById('rankEmojiBox').textContent = curR ? curR.emoji : '🦐';
-      document.getElementById('rankCurrentTitle').textContent = curR ? `${curR.emoji} ${curR.name} (${curR.pct}%)` : '🦐 Rumbo a Camarón';
-      document.getElementById('rankNextSub').textContent = overallPct >= 100 ? '¡Ciudadela Satoshi alcanzada!' : `Siguiente hito: ${nextR.pct}% ${nextR.emoji} ${nextR.name}`;
+      document.getElementById('rankEmojiBox').textContent = curR ? curR.emoji : '🕶️';
+      document.getElementById('rankCurrentTitle').textContent = curR ? `${curR.emoji} ${curR.name} (${curR.pct}%)` : '🕶️ Leyendo el manifiesto';
+      document.getElementById('rankNextSub').textContent = overallPct >= 100 ? '¡Ciudadela Cypherpunk alcanzada!' : `Siguiente hito: ${nextR.pct}% ${nextR.emoji} ${nextR.name}`;
+      ['rankEmojiBox', 'rankCurrentTitle', 'rankNextSub'].forEach(id => rkWrapEmoji(document.getElementById(id)));
       document.getElementById('rankBtcHave').textContent = discreteMode ? '••••' : have.toFixed(4);
       document.getElementById('rankBtcNeed').textContent = discreteMode ? '••••' : col5Btc.toFixed(4);
       document.getElementById('rankOverallPct').textContent = overallPct.toFixed(2) + '%';
@@ -7148,8 +7174,13 @@ html[data-skin="ledger"][data-theme="light"] {--text-muted:#6d6f73; --emerald:#1
       { k: 'mempool', ico: '🌧️', n: 'Mempool', d: 'Transacciones que caen y llenan el siguiente bloque' },
       { k: 'nodes', ico: '🕸️', n: 'Red de nodos', d: 'Nodos conectados y pagos viajando entre ellos' },
       { k: 'hash', ico: '#️⃣', n: 'Lluvia de hashes', d: 'Hashes cayendo y, a veces, un bloque encontrado' },
-      { k: 'waves', ico: '🌊', n: 'Ondas de precio', d: 'Verdes o rojas según cómo va BTC hoy' }
+      { k: 'waves', ico: '🌊', n: 'Ondas de precio', d: 'Verdes o rojas según cómo va BTC hoy' },
+      { k: 'neon', ico: '🧊', n: 'Bloques neón', d: 'Cubos de cristal azul con bordes naranjas y cadenas doradas; los iconos se vuelven naranjas' },
+      { k: 'rotate', ico: '🔄', n: 'Rotativo', d: 'Cambia de fondo animado cada hora' }
     ];
+    const BGFX_ANIM = ['blocks', 'mempool', 'nodes', 'hash', 'waves', 'neon'];
+    // Rotativo: un fondo distinto cada hora (el mismo durante toda la hora)
+    const bgfxEff = () => bgfx.mode === 'rotate' ? BGFX_ANIM[Math.floor(Date.now() / 3600000) % BGFX_ANIM.length] : bgfx.mode;
     const bgfx = { mode: 'none', cv: null, ctx: null, w: 0, h: 0, raf: 0, last: 0, t: 0, col: {}, st: null, lastH: 0 };
     try { bgfx.mode = localStorage.getItem(BGFX_KEY) || 'none'; } catch (e) {}
     if (!BGFX_MODES.some(m => m.k === bgfx.mode)) bgfx.mode = 'none';
@@ -7157,7 +7188,7 @@ html[data-skin="ledger"][data-theme="light"] {--text-muted:#6d6f73; --emerald:#1
       const cs = getComputedStyle(document.documentElement), g = v => (cs.getPropertyValue(v) || '').trim();
       const light = document.documentElement.getAttribute('data-theme') === 'light';
       bgfx.col = { btc: g('--btc') || '#E8E32B', em: g('--emerald') || '#10b981', cr: g('--crimson') || '#ef4444', tx: g('--text-primary') || '#fff', light };
-      if (bgfx.cv) bgfx.cv.style.opacity = light ? '0.6' : '0.85';
+      if (bgfx.cv) bgfx.cv.style.opacity = bgfx.eff === 'neon' ? (light ? '0.55' : '1') : light ? '0.6' : '0.85';
     }
     function bgfxResize() {
       if (!bgfx.cv) return;
@@ -7280,7 +7311,67 @@ html[data-skin="ledger"][data-theme="light"] {--text-muted:#6d6f73; --emerald:#1
       c.fillStyle = alpha(col, 0.55); c.font = '700 11px ui-monospace,monospace'; c.textAlign = 'right';
       c.fillText(`BTC 24h ${ch >= 0 ? '+' : ''}${ch.toFixed(2)}%`, W - 12, H * 0.2);
     }
-    const BGFX_DRAW = { blocks: fxBlocks, mempool: fxMempool, nodes: fxNodes, hash: fxHash, waves: fxWaves };
+    // --- 6. Bloques neón: cubos de cristal azul con bordes naranjas, cadenas doradas y suelo de cuadrícula ---
+    function fxNeon(c, dt) {
+      const W = bgfx.w, H = bgfx.h, hz = H * 0.5;
+      const S = bgfx.st || (bgfx.st = {
+        z: 0,
+        cubes: Array.from({ length: 6 }, (_, i) => ({ x: (i + .5) * W / 3.2 - W * .15, y: H * (.16 + (i % 3) * .2), s: 34 + (i % 3) * 14, ph: Math.random() * 6.28, v: .006 + (i % 3) * .004, d: i % 2 })),
+        dots: Array.from({ length: 26 }, () => ({ x: Math.random() * W, y: Math.random() * H, r: .6 + Math.random() * 2.2, v: .006 + Math.random() * .02, a: Math.random() }))
+      });
+      // fondo azul noche con resplandor naranja abajo
+      const bg = c.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#040812'); bg.addColorStop(.55, '#07142b'); bg.addColorStop(1, '#0a1a33');
+      c.fillStyle = bg; c.fillRect(0, 0, W, H);
+      const gl = c.createRadialGradient(W / 2, H * .95, 10, W / 2, H * .95, W * .9); gl.addColorStop(0, 'rgba(255,140,20,.22)'); gl.addColorStop(1, 'rgba(255,140,20,0)');
+      c.fillStyle = gl; c.fillRect(0, 0, W, H);
+      // suelo: cuadrícula en perspectiva que avanza
+      S.z = (S.z + dt * .00012) % 1;
+      c.lineWidth = 1;
+      for (let i = -14; i <= 14; i++) {   // líneas hacia el punto de fuga
+        const xb = W / 2 + i * W * .16;
+        c.strokeStyle = `rgba(255,150,40,${.10 + (i % 4 === 0 ? .12 : 0)})`;
+        c.beginPath(); c.moveTo(W / 2 + i * 6, hz); c.lineTo(xb, H); c.stroke();
+      }
+      for (let k = 0; k < 14; k++) {      // líneas horizontales (se acercan)
+        const t = (k + S.z) / 14, y = hz + (H - hz) * t * t;
+        c.strokeStyle = `rgba(255,150,40,${.06 + .3 * t})`; c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke();
+        if (k % 3 === 0) { // destellos en los cruces
+          const px = W / 2 + Math.sin(bgfx.t * .0007 + k) * W * .35;
+          c.fillStyle = `rgba(255,190,90,${.35 * t})`; c.beginPath(); c.arc(px, y, 1.5 + 2 * t, 0, 7); c.fill();
+        }
+      }
+      // cubos isométricos enlazados con cadena
+      const pts = [];
+      S.cubes.forEach(q => {
+        q.x += q.v * dt * (q.d ? 1 : -1); if (q.x > W + 80) q.x = -80; if (q.x < -80) q.x = W + 80;
+        const y = q.y + Math.sin(bgfx.t * .0006 + q.ph) * 8, s = q.s, h = s * .5;
+        pts.push({ x: q.x, y, s });
+        const top = [[q.x, y - s], [q.x + s, y - s + h * .0 - h], [q.x, y - s - h * 2 + h], [q.x - s, y - s - h + 0]];
+        // caras (cristal azul)
+        const face = (p, f) => { c.beginPath(); c.moveTo(p[0][0], p[0][1]); for (let i = 1; i < p.length; i++) c.lineTo(p[i][0], p[i][1]); c.closePath(); c.fillStyle = f; c.fill(); };
+        const A = [q.x, y], B = [q.x + s, y - h], Cc = [q.x + s, y - h - s], D = [q.x, y - s], E = [q.x - s, y - h - s], F = [q.x - s, y - h], G = [q.x, y - 2 * h - s];
+        face([F, A, D, E], 'rgba(20,70,150,.32)'); face([A, B, Cc, D], 'rgba(30,90,180,.26)'); face([E, D, Cc, G], 'rgba(60,130,220,.22)');
+        // circuito dentro de la cara frontal derecha
+        c.strokeStyle = 'rgba(120,180,255,.35)'; c.lineWidth = .8;
+        for (let j = 1; j < 4; j++) { const t = j / 4; c.beginPath(); c.moveTo(A[0] + (B[0] - A[0]) * .2, A[1] - s * t + (B[1] - A[1]) * .2); c.lineTo(A[0] + (B[0] - A[0]) * .8, A[1] - s * t + (B[1] - A[1]) * .8); c.stroke(); }
+        // aristas naranjas con brillo (trazo ancho tenue + fino brillante)
+        const edges = [[F, A], [A, B], [B, Cc], [Cc, G], [G, E], [E, F], [A, D], [D, Cc], [D, E]];
+        for (const [w, col] of [[5, 'rgba(255,140,20,.18)'], [1.4, 'rgba(255,190,80,.95)']]) {
+          c.lineWidth = w; c.strokeStyle = col; c.beginPath(); edges.forEach(([p, r]) => { c.moveTo(p[0], p[1]); c.lineTo(r[0], r[1]); }); c.stroke();
+        }
+      });
+      // cadenas doradas entre cubos cercanos
+      pts.sort((a, b) => a.x - b.x);
+      for (let i = 0; i < pts.length - 1; i++) {
+        const a = pts[i], b = pts[i + 1], d = Math.hypot(b.x - a.x, b.y - a.y); if (d > W * .55) continue;
+        const n = Math.floor(d / 11), ax = a.x + a.s * .9, ay = a.y - a.s * .6, bx = b.x - b.s * .9, by = b.y - b.s * .6;
+        for (let k = 1; k < n; k++) { const t = k / n, x = ax + (bx - ax) * t, y = ay + (by - ay) * t + Math.sin(t * Math.PI) * 10;
+          c.strokeStyle = 'rgba(255,175,60,.75)'; c.lineWidth = 1.3; c.beginPath(); c.ellipse(x, y, 4.5, 2.6, Math.atan2(by - ay, bx - ax) + (k % 2 ? 0 : 1.2), 0, 7); c.stroke(); }
+      }
+      // chispas que suben
+      S.dots.forEach(p => { p.y -= p.v * dt; if (p.y < -5) { p.y = H + 5; p.x = Math.random() * W; } c.fillStyle = `rgba(255,170,60,${.25 + .45 * Math.abs(Math.sin(bgfx.t * .001 + p.a * 6))})`; c.beginPath(); c.arc(p.x, p.y, p.r, 0, 7); c.fill(); });
+    }
+    const BGFX_DRAW = { blocks: fxBlocks, mempool: fxMempool, nodes: fxNodes, hash: fxHash, waves: fxWaves, neon: fxNeon };
     function bgfxLoop(ts) {
       bgfx.raf = 0;
       if (bgfx.mode === 'none' || document.hidden) return;
@@ -7291,12 +7382,15 @@ html[data-skin="ledger"][data-theme="light"] {--text-muted:#6d6f73; --emerald:#1
       const h = btcwFresh() ? btcw.h : 0;
       if (h && bgfx.lastH && h > bgfx.lastH && bgfx.st && bgfx.st.rows) bgfx.st.rows.forEach(r => { if (r.slide <= 0) r.fill = 1; });
       if (h) bgfx.lastH = h;
+      const eff = bgfxEff();
+      if (eff !== bgfx.eff) { bgfx.eff = eff; bgfx.st = null; document.documentElement.classList.toggle('fx-neon', eff === 'neon'); bgfxColors(); }
       const c = bgfx.ctx; c.clearRect(0, 0, bgfx.w, bgfx.h);
-      try { BGFX_DRAW[bgfx.mode](c, dt); } catch (e) { console.error(e); }
+      try { BGFX_DRAW[eff](c, dt); } catch (e) { console.error(e); }
       bgfx.raf = requestAnimationFrame(bgfxLoop);
     }
     function bgfxStart() {
       document.documentElement.classList.toggle('bgfx-on', bgfx.mode !== 'none');
+      bgfx.eff = bgfxEff(); document.documentElement.classList.toggle('fx-neon', bgfx.eff === 'neon');
       if (bgfx.mode === 'none') { if (bgfx.cv) bgfx.cv.style.display = 'none'; return; }
       if (!bgfx.cv) {
         bgfx.cv = document.createElement('canvas'); bgfx.cv.id = 'bgFx';
@@ -7311,7 +7405,7 @@ html[data-skin="ledger"][data-theme="light"] {--text-muted:#6d6f73; --emerald:#1
     }
     function setBgfx(k) {
       bgfx.mode = k; try { localStorage.setItem(BGFX_KEY, k); } catch (e) {}
-      bgfxStart(); const m = BGFX_MODES.find(x => x.k === k); toast(m.ico + ' ' + m.n, '🎞️');
+      bgfxStart(); const m = BGFX_MODES.find(x => x.k === k), e = BGFX_MODES.find(x => x.k === bgfxEff()); toast(m.ico + ' ' + m.n + (k === 'rotate' ? ` · ahora: ${e.n}` : ''), '🎞️');
     }
     window.setBgfx = setBgfx;
     function openBgfxPicker() {
@@ -8861,6 +8955,7 @@ html[data-skin="ledger"][data-theme="light"] {--text-muted:#6d6f73; --emerald:#1
   plegables(document.getElementById('sec-' + (typeof activeTab === 'string' ? activeTab : 'resumen')));
 })();
   </script>
+
 
 </body>
 </html>
