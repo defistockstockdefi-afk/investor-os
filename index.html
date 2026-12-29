@@ -1921,6 +1921,46 @@ html[data-skin="eter"][data-theme="light"] {--text-muted:#6d66a8; --emerald:#047
 html[data-skin="sol"][data-theme="light"] {--text-muted:#6e688c; --btc:#077346; --emerald:#08774a; --crimson:#cc0034;}
 html[data-skin="mint"][data-theme="light"] {--text-muted:#50756c; --btc:#0b7560; --emerald:#0b7560; --crimson:#ce0000;}
 html[data-skin="ledger"][data-theme="light"] {--text-muted:#6d6f73; --emerald:#1b7740; --crimson:#ba372a;}
+/* ===== Temas «Oro cypher» (fórmulas doradas) y «Bloque azul» (cristal azul con bordes de oro) ===== */
+html[data-skin="oro"] {--bg-base:#0b0705; --glass-bg:rgba(30,19,10,.82); --glass-bg-strong:rgba(11,7,5,.95); --glass-border:rgba(255,186,90,.2); --glass-shadow:0 18px 36px -20px rgba(0,0,0,.95);
+  --surface-inner:#24170c; --input-bg:#140d07; --modal-bg:#1a1109; --text-primary:#fff3e0; --text-secondary:#d9b98f; --text-muted:#a88a66;
+  --btc:#ffbf4d; --btc-soft:rgba(255,191,77,.12); --btc-border:rgba(255,191,77,.45); --emerald:#7dd99a; --crimson:#ff7a6b; --cyan:#ffd58a;
+  --clay-grad:linear-gradient(135deg,#ffd27a,#f39a1e); --clay-ink:#2a1400; --pill-on-bg:rgba(255,191,77,.15); --pill-on-ring:rgba(255,191,77,.45); --pill-on-ink:#ffcf75;
+  --menu-surface:#170f08; --menu-border:rgba(255,186,90,.24); --chart-grid:rgba(255,191,77,.08); --chart-tick:#d9b98f;}
+html[data-skin="oro"][data-theme="light"] {--bg-base:#fbf4e8; --glass-bg:#fffaf2; --glass-bg-strong:rgba(251,244,232,.95); --glass-border:rgba(160,100,20,.2); --glass-shadow:0 14px 28px -18px rgba(140,80,10,.35);
+  --surface-inner:#f6ead6; --input-bg:#fff; --modal-bg:#fffaf2; --text-primary:#2a1806; --text-secondary:#6f5130; --text-muted:#7d5f3c; --btc:#9a5a00; --btc-soft:rgba(154,90,0,.1); --btc-border:rgba(154,90,0,.35);
+  --emerald:#1a703f; --crimson:#b8221a; --clay-ink:#2a1400; --pill-on-bg:rgba(154,90,0,.12); --pill-on-ink:#874e00; --menu-surface:#fffaf2; --menu-border:rgba(160,100,20,.22); --chart-grid:rgba(42,24,6,.08); --chart-tick:#6f5130;}
+html[data-skin="oro"] body::before {background-image: radial-gradient(60% 45% at 105% 55%, rgba(255,170,60,.22), transparent 70%), radial-gradient(50% 30% at 0% 0%, rgba(255,140,40,.1), transparent 70%);}
+html[data-skin="oro"] .glass-card, html[data-skin="oro"] .wallet-header-card {background-image:linear-gradient(160deg, rgba(255,190,90,.06), transparent 45%); border:1px solid var(--glass-border); border-radius:20px;}
+html[data-skin="oro"] .glass-card.featured {box-shadow:0 0 0 1px var(--btc-border), 0 18px 40px -22px rgba(255,160,40,.55);}
+html[data-skin="oro"] .btn-btc, html[data-skin="oro"] .btn-sumar-stack, html[data-skin="oro"] .btn-refresh-pill {box-shadow:0 10px 24px -12px rgba(255,170,50,.65);}
+html[data-skin="oro"] .bottom-nav, html[data-skin="oro"][data-theme="light"] .bottom-nav {background:var(--menu-surface); border:1px solid var(--menu-border);}
+html[data-skin="oro"] .b-nav-btn.active .svg-base, html[data-skin="oro"] .b-nav-btn.active .svg-fill-base {stroke:var(--pill-on-ink); fill:var(--btc-soft);}
+html[data-skin="oro"] .prog-fill {background:var(--clay-grad);}
+html[data-skin="oro"] .btc-emblem {background:radial-gradient(circle at 35% 30%, #ffe3a3, #f3a12a 60%, #a85e08); color:#2a1400; box-shadow:0 0 14px -3px rgba(255,170,50,.7);}
+html[data-skin="oro"]:not([data-theme="light"]) .ei {color:#ffc566;}
+html[data-skin="oro"] .kpi-value, html[data-skin="oro"] .serif {letter-spacing:.01em;}
+
+html[data-skin="cristal"] {--bg-base:#050a17; --glass-bg:rgba(14,28,58,.72); --glass-bg-strong:rgba(5,10,23,.95); --glass-border:rgba(255,170,70,.32); --glass-shadow:0 18px 36px -20px rgba(0,0,0,.95);
+  --surface-inner:#0e1d3d; --input-bg:#08122a; --modal-bg:#0b1733; --text-primary:#eaf2ff; --text-secondary:#9fb6dc; --text-muted:#7d93ba;
+  --btc:#ffb547; --btc-soft:rgba(255,181,71,.12); --btc-border:rgba(255,181,71,.5); --emerald:#5ee0a0; --crimson:#ff7070; --cyan:#6fc3ff;
+  --clay-grad:linear-gradient(135deg,#ffcf6e,#f7931a); --clay-ink:#231200; --pill-on-bg:rgba(255,181,71,.14); --pill-on-ring:rgba(255,181,71,.5); --pill-on-ink:#ffc46a;
+  --menu-surface:#0a1530; --menu-border:rgba(255,170,70,.3); --chart-grid:rgba(111,195,255,.1); --chart-tick:#9fb6dc;}
+html[data-skin="cristal"][data-theme="light"] {--bg-base:#eef3fc; --glass-bg:#ffffff; --glass-bg-strong:rgba(238,243,252,.95); --glass-border:rgba(200,120,20,.3); --glass-shadow:0 14px 28px -18px rgba(20,50,110,.35);
+  --surface-inner:#e8eefa; --input-bg:#fff; --modal-bg:#fff; --text-primary:#0a1a38; --text-secondary:#3d557f; --text-muted:#5b6f93; --btc:#9a5600; --btc-soft:rgba(154,86,0,.1); --btc-border:rgba(154,86,0,.38);
+  --emerald:#137a48; --crimson:#c4202a; --cyan:#1d5fa8; --clay-ink:#231200; --pill-on-bg:rgba(154,86,0,.12); --pill-on-ink:#874b00; --menu-surface:#fff; --menu-border:rgba(200,120,20,.3); --chart-grid:rgba(10,26,56,.08); --chart-tick:#3d557f;}
+html[data-skin="cristal"] body::before {background-image: linear-gradient(rgba(90,150,255,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(90,150,255,.06) 1px, transparent 1px), radial-gradient(60% 40% at 50% -5%, rgba(255,160,50,.16), transparent 70%); background-size:28px 28px, 28px 28px, auto;}
+html[data-skin="cristal"] .glass-card, html[data-skin="cristal"] .wallet-header-card {background-image:linear-gradient(150deg, rgba(110,170,255,.1), transparent 50%); border:1px solid var(--glass-border); border-radius:14px; box-shadow:0 0 0 1px rgba(255,170,60,.06), 0 0 18px -8px rgba(255,150,40,.45), var(--glass-shadow);}
+html[data-skin="cristal"][data-theme="light"] .glass-card, html[data-skin="cristal"][data-theme="light"] .wallet-header-card {box-shadow:var(--glass-shadow);}
+html[data-skin="cristal"] .glass-card.featured {box-shadow:0 0 0 1px var(--btc-border), 0 0 26px -6px rgba(255,150,40,.6);}
+html[data-skin="cristal"] .glass-inner, html[data-skin="cristal"] .pool-kpi-card {border-radius:10px;}
+html[data-skin="cristal"] .btn-btc, html[data-skin="cristal"] .btn-sumar-stack, html[data-skin="cristal"] .btn-refresh-pill {border-radius:10px; box-shadow:0 0 18px -6px rgba(255,160,50,.7);}
+html[data-skin="cristal"] .bottom-nav, html[data-skin="cristal"][data-theme="light"] .bottom-nav {background:var(--menu-surface); border:1px solid var(--menu-border); border-radius:16px;}
+html[data-skin="cristal"] .b-nav-btn {border-radius:10px;}
+html[data-skin="cristal"] .b-nav-btn.active .svg-base, html[data-skin="cristal"] .b-nav-btn.active .svg-fill-base {stroke:var(--pill-on-ink); fill:var(--btc-soft);}
+html[data-skin="cristal"] .prog-fill {background:linear-gradient(90deg,#3d7bff,#ffb547);}
+html[data-skin="cristal"] .btc-emblem {border-radius:10px; background:linear-gradient(150deg,#16305f,#0a1733); color:#ffb547; box-shadow:0 0 0 1px rgba(255,170,60,.6), 0 0 14px -2px rgba(255,150,40,.7);}
+html[data-skin="cristal"]:not([data-theme="light"]) .ei {color:#ffb547;}
 </style>
 
 </head>
@@ -3752,7 +3792,7 @@ html[data-skin="ledger"][data-theme="light"] {--text-muted:#6d6f73; --emerald:#1
       { pct: 80, emoji: '👤', name: 'Soberano Digital' },
       { pct: 85, emoji: '🕸️', name: 'Red Descentralizada' },
       { pct: 90, emoji: '👻', name: 'Fantasma de la Red' },
-      { pct: 95, emoji: '📃', name: 'Libro Blanco' },
+      { pct: 95, emoji: '📖', name: 'Libro Blanco' },
       { pct: 100, emoji: '🏆', name: 'Ciudadela Cypherpunk' }
     ];
 
@@ -7016,7 +7056,9 @@ html[data-skin="ledger"][data-theme="light"] {--text-muted:#6d6f73; --emerald:#1
       { k: 'eter', n: 'Éter', d: 'Lavanda y prisma', c: ['#14122b', '#818CF8'] },
       { k: 'sol', n: 'Gradiente SOL', d: 'Negro con degradado violeta-verde', c: ['#000000', '#14F195'] },
       { k: 'mint', n: 'Hyper Mint', d: 'Verde menta sobre oscuro', c: ['#0b1513', '#97FCE4'] },
-      { k: 'ledger', n: 'Libro mayor', d: 'Hexágonos y hashes, blanco y negro', c: ['#0c0c0c', '#f2f2f2'] }
+      { k: 'ledger', n: 'Libro mayor', d: 'Hexágonos y hashes, blanco y negro', c: ['#0c0c0c', '#f2f2f2'] },
+      { k: 'oro', n: 'Oro cypher', d: 'Negro tostado con oro y brillo cálido, como las fórmulas doradas', c: ['#0b0705', '#ffbf4d'] },
+      { k: 'cristal', n: 'Bloque azul', d: 'Cristal azul noche con bordes de oro, como los bloques encadenados', c: ['#0b1733', '#ffb547'] }
     ];
     function applySkin(k) {
       if (!SKINS.some(x => x.k === k)) k = 'actual';
