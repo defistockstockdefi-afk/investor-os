@@ -1921,6 +1921,46 @@ html[data-skin="eter"][data-theme="light"] {--text-muted:#6d66a8; --emerald:#047
 html[data-skin="sol"][data-theme="light"] {--text-muted:#6e688c; --btc:#077346; --emerald:#08774a; --crimson:#cc0034;}
 html[data-skin="mint"][data-theme="light"] {--text-muted:#50756c; --btc:#0b7560; --emerald:#0b7560; --crimson:#ce0000;}
 html[data-skin="ledger"][data-theme="light"] {--text-muted:#6d6f73; --emerald:#1b7740; --crimson:#ba372a;}
+/* ===== Temas «Oro cypher» (fórmulas doradas) y «Bloque azul» (cristal azul con bordes de oro) ===== */
+html[data-skin="oro"] {--bg-base:#0b0705; --glass-bg:rgba(30,19,10,.82); --glass-bg-strong:rgba(11,7,5,.95); --glass-border:rgba(255,186,90,.2); --glass-shadow:0 18px 36px -20px rgba(0,0,0,.95);
+  --surface-inner:#24170c; --input-bg:#140d07; --modal-bg:#1a1109; --text-primary:#fff3e0; --text-secondary:#d9b98f; --text-muted:#a88a66;
+  --btc:#ffbf4d; --btc-soft:rgba(255,191,77,.12); --btc-border:rgba(255,191,77,.45); --emerald:#7dd99a; --crimson:#ff7a6b; --cyan:#ffd58a;
+  --clay-grad:linear-gradient(135deg,#ffd27a,#f39a1e); --clay-ink:#2a1400; --pill-on-bg:rgba(255,191,77,.15); --pill-on-ring:rgba(255,191,77,.45); --pill-on-ink:#ffcf75;
+  --menu-surface:#170f08; --menu-border:rgba(255,186,90,.24); --chart-grid:rgba(255,191,77,.08); --chart-tick:#d9b98f;}
+html[data-skin="oro"][data-theme="light"] {--bg-base:#fbf4e8; --glass-bg:#fffaf2; --glass-bg-strong:rgba(251,244,232,.95); --glass-border:rgba(160,100,20,.2); --glass-shadow:0 14px 28px -18px rgba(140,80,10,.35);
+  --surface-inner:#f6ead6; --input-bg:#fff; --modal-bg:#fffaf2; --text-primary:#2a1806; --text-secondary:#6f5130; --text-muted:#7d5f3c; --btc:#9a5a00; --btc-soft:rgba(154,90,0,.1); --btc-border:rgba(154,90,0,.35);
+  --emerald:#1a703f; --crimson:#b8221a; --clay-ink:#2a1400; --pill-on-bg:rgba(154,90,0,.12); --pill-on-ink:#874e00; --menu-surface:#fffaf2; --menu-border:rgba(160,100,20,.22); --chart-grid:rgba(42,24,6,.08); --chart-tick:#6f5130;}
+html[data-skin="oro"] body::before {background-image: radial-gradient(60% 45% at 105% 55%, rgba(255,170,60,.22), transparent 70%), radial-gradient(50% 30% at 0% 0%, rgba(255,140,40,.1), transparent 70%);}
+html[data-skin="oro"] .glass-card, html[data-skin="oro"] .wallet-header-card {background-image:linear-gradient(160deg, rgba(255,190,90,.06), transparent 45%); border:1px solid var(--glass-border); border-radius:20px;}
+html[data-skin="oro"] .glass-card.featured {box-shadow:0 0 0 1px var(--btc-border), 0 18px 40px -22px rgba(255,160,40,.55);}
+html[data-skin="oro"] .btn-btc, html[data-skin="oro"] .btn-sumar-stack, html[data-skin="oro"] .btn-refresh-pill {box-shadow:0 10px 24px -12px rgba(255,170,50,.65);}
+html[data-skin="oro"] .bottom-nav, html[data-skin="oro"][data-theme="light"] .bottom-nav {background:var(--menu-surface); border:1px solid var(--menu-border);}
+html[data-skin="oro"] .b-nav-btn.active .svg-base, html[data-skin="oro"] .b-nav-btn.active .svg-fill-base {stroke:var(--pill-on-ink); fill:var(--btc-soft);}
+html[data-skin="oro"] .prog-fill {background:var(--clay-grad);}
+html[data-skin="oro"] .btc-emblem {background:radial-gradient(circle at 35% 30%, #ffe3a3, #f3a12a 60%, #a85e08); color:#2a1400; box-shadow:0 0 14px -3px rgba(255,170,50,.7);}
+html[data-skin="oro"]:not([data-theme="light"]) .ei {color:#ffc566;}
+html[data-skin="oro"] .kpi-value, html[data-skin="oro"] .serif {letter-spacing:.01em;}
+
+html[data-skin="cristal"] {--bg-base:#050a17; --glass-bg:rgba(14,28,58,.72); --glass-bg-strong:rgba(5,10,23,.95); --glass-border:rgba(255,170,70,.32); --glass-shadow:0 18px 36px -20px rgba(0,0,0,.95);
+  --surface-inner:#0e1d3d; --input-bg:#08122a; --modal-bg:#0b1733; --text-primary:#eaf2ff; --text-secondary:#9fb6dc; --text-muted:#7d93ba;
+  --btc:#ffb547; --btc-soft:rgba(255,181,71,.12); --btc-border:rgba(255,181,71,.5); --emerald:#5ee0a0; --crimson:#ff7070; --cyan:#6fc3ff;
+  --clay-grad:linear-gradient(135deg,#ffcf6e,#f7931a); --clay-ink:#231200; --pill-on-bg:rgba(255,181,71,.14); --pill-on-ring:rgba(255,181,71,.5); --pill-on-ink:#ffc46a;
+  --menu-surface:#0a1530; --menu-border:rgba(255,170,70,.3); --chart-grid:rgba(111,195,255,.1); --chart-tick:#9fb6dc;}
+html[data-skin="cristal"][data-theme="light"] {--bg-base:#eef3fc; --glass-bg:#ffffff; --glass-bg-strong:rgba(238,243,252,.95); --glass-border:rgba(200,120,20,.3); --glass-shadow:0 14px 28px -18px rgba(20,50,110,.35);
+  --surface-inner:#e8eefa; --input-bg:#fff; --modal-bg:#fff; --text-primary:#0a1a38; --text-secondary:#3d557f; --text-muted:#5b6f93; --btc:#9a5600; --btc-soft:rgba(154,86,0,.1); --btc-border:rgba(154,86,0,.38);
+  --emerald:#137a48; --crimson:#c4202a; --cyan:#1d5fa8; --clay-ink:#231200; --pill-on-bg:rgba(154,86,0,.12); --pill-on-ink:#874b00; --menu-surface:#fff; --menu-border:rgba(200,120,20,.3); --chart-grid:rgba(10,26,56,.08); --chart-tick:#3d557f;}
+html[data-skin="cristal"] body::before {background-image: linear-gradient(rgba(90,150,255,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(90,150,255,.06) 1px, transparent 1px), radial-gradient(60% 40% at 50% -5%, rgba(255,160,50,.16), transparent 70%); background-size:28px 28px, 28px 28px, auto;}
+html[data-skin="cristal"] .glass-card, html[data-skin="cristal"] .wallet-header-card {background-image:linear-gradient(150deg, rgba(110,170,255,.1), transparent 50%); border:1px solid var(--glass-border); border-radius:14px; box-shadow:0 0 0 1px rgba(255,170,60,.06), 0 0 18px -8px rgba(255,150,40,.45), var(--glass-shadow);}
+html[data-skin="cristal"][data-theme="light"] .glass-card, html[data-skin="cristal"][data-theme="light"] .wallet-header-card {box-shadow:var(--glass-shadow);}
+html[data-skin="cristal"] .glass-card.featured {box-shadow:0 0 0 1px var(--btc-border), 0 0 26px -6px rgba(255,150,40,.6);}
+html[data-skin="cristal"] .glass-inner, html[data-skin="cristal"] .pool-kpi-card {border-radius:10px;}
+html[data-skin="cristal"] .btn-btc, html[data-skin="cristal"] .btn-sumar-stack, html[data-skin="cristal"] .btn-refresh-pill {border-radius:10px; box-shadow:0 0 18px -6px rgba(255,160,50,.7);}
+html[data-skin="cristal"] .bottom-nav, html[data-skin="cristal"][data-theme="light"] .bottom-nav {background:var(--menu-surface); border:1px solid var(--menu-border); border-radius:16px;}
+html[data-skin="cristal"] .b-nav-btn {border-radius:10px;}
+html[data-skin="cristal"] .b-nav-btn.active .svg-base, html[data-skin="cristal"] .b-nav-btn.active .svg-fill-base {stroke:var(--pill-on-ink); fill:var(--btc-soft);}
+html[data-skin="cristal"] .prog-fill {background:linear-gradient(90deg,#3d7bff,#ffb547);}
+html[data-skin="cristal"] .btc-emblem {border-radius:10px; background:linear-gradient(150deg,#16305f,#0a1733); color:#ffb547; box-shadow:0 0 0 1px rgba(255,170,60,.6), 0 0 14px -2px rgba(255,150,40,.7);}
+html[data-skin="cristal"]:not([data-theme="light"]) .ei {color:#ffb547;}
 </style>
 
 </head>
@@ -3752,7 +3792,7 @@ html[data-skin="ledger"][data-theme="light"] {--text-muted:#6d6f73; --emerald:#1
       { pct: 80, emoji: '👤', name: 'Soberano Digital' },
       { pct: 85, emoji: '🕸️', name: 'Red Descentralizada' },
       { pct: 90, emoji: '👻', name: 'Fantasma de la Red' },
-      { pct: 95, emoji: '📃', name: 'Libro Blanco' },
+      { pct: 95, emoji: '📖', name: 'Libro Blanco' },
       { pct: 100, emoji: '🏆', name: 'Ciudadela Cypherpunk' }
     ];
 
@@ -7016,7 +7056,9 @@ html[data-skin="ledger"][data-theme="light"] {--text-muted:#6d6f73; --emerald:#1
       { k: 'eter', n: 'Éter', d: 'Lavanda y prisma', c: ['#14122b', '#818CF8'] },
       { k: 'sol', n: 'Gradiente SOL', d: 'Negro con degradado violeta-verde', c: ['#000000', '#14F195'] },
       { k: 'mint', n: 'Hyper Mint', d: 'Verde menta sobre oscuro', c: ['#0b1513', '#97FCE4'] },
-      { k: 'ledger', n: 'Libro mayor', d: 'Hexágonos y hashes, blanco y negro', c: ['#0c0c0c', '#f2f2f2'] }
+      { k: 'ledger', n: 'Libro mayor', d: 'Hexágonos y hashes, blanco y negro', c: ['#0c0c0c', '#f2f2f2'] },
+      { k: 'oro', n: 'Oro cypher', d: 'Negro tostado con oro y brillo cálido, como las fórmulas doradas', c: ['#0b0705', '#ffbf4d'] },
+      { k: 'cristal', n: 'Bloque azul', d: 'Cristal azul noche con bordes de oro, como los bloques encadenados', c: ['#0b1733', '#ffb547'] }
     ];
     function applySkin(k) {
       if (!SKINS.some(x => x.k === k)) k = 'actual';
@@ -7183,9 +7225,10 @@ html[data-skin="ledger"][data-theme="light"] {--text-muted:#6d6f73; --emerald:#1
       { k: 'neon', ico: '🧊', n: 'Bloques neón', d: 'Cubos de cristal azul con bordes naranjas y cadenas doradas; los iconos se vuelven naranjas' },
       { k: 'gold', ico: '✨', n: 'Fórmulas doradas', d: 'Fórmulas de Bitcoin flotando en oro sobre marrón oscuro, con destellos cálidos' },
       { k: 'ring', ico: '🌀', n: 'Anillo de fórmulas', d: 'Un anillo de fórmulas que gira en 3D, dorado a un lado y azul al otro' },
+      { k: 'anon', ico: '🎭', n: 'Máscara anónima', d: 'Una máscara hecha de letras y código, con lluvia de caracteres alrededor' },
       { k: 'rotate', ico: '🔄', n: 'Rotativo', d: 'Cambia de fondo animado cada hora' }
     ];
-    const BGFX_ANIM = ['blocks', 'mempool', 'nodes', 'hash', 'waves', 'neon', 'gold', 'ring'];
+    const BGFX_ANIM = ['blocks', 'mempool', 'nodes', 'hash', 'waves', 'neon', 'gold', 'ring', 'anon'];
     // Rotativo: un fondo distinto cada hora (el mismo durante toda la hora)
     const bgfxEff = () => bgfx.mode === 'rotate' ? BGFX_ANIM[Math.floor(Date.now() / 3600000) % BGFX_ANIM.length] : bgfx.mode;
     const bgfx = { mode: 'none', cv: null, ctx: null, w: 0, h: 0, raf: 0, last: 0, t: 0, col: {}, st: null, lastH: 0 };
@@ -7438,7 +7481,65 @@ html[data-skin="ledger"][data-theme="light"] {--text-muted:#6d6f73; --emerald:#1
       for (let k = 0; k < 3; k++) { const t = (bgfx.t * .00025 + k / 3) % 1, ang = Math.PI * (.5 + t), x = cx - R * .18 + Math.cos(ang) * R * .22, y = cy + Math.sin(ang) * ry * 1.08;
         const g = c.createRadialGradient(x, y, 0, x, y, 16); g.addColorStop(0, 'rgba(255,230,160,.95)'); g.addColorStop(1, 'rgba(255,170,50,0)'); c.fillStyle = g; c.beginPath(); c.arc(x, y, 16, 0, 7); c.fill(); }
     }
-    const BGFX_DRAW = { blocks: fxBlocks, mempool: fxMempool, nodes: fxNodes, hash: fxHash, waves: fxWaves, neon: fxNeon, gold: fxGold, ring: fxRing };
+    // --- 9. Máscara anónima: una máscara hecha de letras y código, con lluvia de caracteres alrededor ---
+    function fxAnonMask(w, h) {   // dibuja la máscara (tonos de gris) en un lienzo pequeño para muestrearla
+      const o = document.createElement('canvas'); o.width = w; o.height = h; const g = o.getContext('2d');
+      const X = v => v * w, Y = v => v * h;
+      g.beginPath(); g.moveTo(X(.5), Y(.02));
+      g.bezierCurveTo(X(.86), Y(.02), X(.99), Y(.18), X(.97), Y(.4)); g.bezierCurveTo(X(.95), Y(.62), X(.8), Y(.8), X(.62), Y(.93));
+      g.quadraticCurveTo(X(.5), Y(1), X(.38), Y(.93)); g.bezierCurveTo(X(.2), Y(.8), X(.05), Y(.62), X(.03), Y(.4)); g.bezierCurveTo(X(.01), Y(.18), X(.14), Y(.02), X(.5), Y(.02)); g.closePath();
+      const sh = g.createRadialGradient(X(.5), Y(.42), 5, X(.5), Y(.48), X(.62)); sh.addColorStop(0, '#fff'); sh.addColorStop(.65, '#bbb'); sh.addColorStop(1, '#555');
+      g.fillStyle = sh; g.fill();
+      g.fillStyle = 'rgba(255,255,255,.35)'; [[.28, .6], [.72, .6]].forEach(([a, b]) => { g.beginPath(); g.ellipse(X(a), Y(b), X(.11), Y(.06), 0, 0, 7); g.fill(); });   // mejillas
+      g.fillStyle = '#000'; g.strokeStyle = '#000'; g.lineCap = 'round';
+      [[.31, 1], [.69, -1]].forEach(([cx, d]) => {   // ojos rasgados
+        g.beginPath(); g.moveTo(X(cx - .11), Y(.41)); g.quadraticCurveTo(X(cx), Y(.34), X(cx + .11), Y(.4)); g.quadraticCurveTo(X(cx), Y(.45), X(cx - .11), Y(.41)); g.fill();
+        g.lineWidth = X(.025); g.beginPath(); g.moveTo(X(cx - .14 * d), Y(.33 + (d > 0 ? .02 : 0))); g.quadraticCurveTo(X(cx), Y(.25), X(cx + .14 * d), Y(.33 + (d > 0 ? 0 : .02))); g.stroke();   // cejas
+      });
+      g.lineWidth = X(.012); g.strokeStyle = 'rgba(0,0,0,.55)'; g.beginPath(); g.moveTo(X(.5), Y(.42)); g.quadraticCurveTo(X(.47), Y(.56), X(.5), Y(.6)); g.stroke();   // nariz
+      g.beginPath(); g.moveTo(X(.5), Y(.66));   // bigote con las puntas hacia arriba
+      g.bezierCurveTo(X(.4), Y(.62), X(.28), Y(.66), X(.2), Y(.56)); g.bezierCurveTo(X(.24), Y(.7), X(.4), Y(.71), X(.5), Y(.69));
+      g.bezierCurveTo(X(.6), Y(.71), X(.76), Y(.7), X(.8), Y(.56)); g.bezierCurveTo(X(.72), Y(.66), X(.6), Y(.62), X(.5), Y(.66)); g.fillStyle = '#000'; g.fill();
+      g.lineWidth = X(.016); g.strokeStyle = '#000'; g.beginPath(); g.moveTo(X(.33), Y(.75)); g.quadraticCurveTo(X(.5), Y(.84), X(.67), Y(.75)); g.stroke();   // sonrisa
+      g.beginPath(); g.moveTo(X(.49), Y(.82)); g.lineTo(X(.5), Y(.97)); g.lineTo(X(.51), Y(.82)); g.closePath(); g.fill();   // perilla
+      return g.getImageData(0, 0, w, h).data;
+    }
+    function fxAnon(c, dt) {
+      const W = bgfx.w, H = bgfx.h, CH = '01ABCDEF₿#$%&*+=<>アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン';
+      const rc = () => CH[(Math.random() * CH.length) | 0];
+      let S = bgfx.st;
+      if (!S || S.W !== W || S.H !== H) {
+        const cell = 7, mw = Math.min(W * .82, 330), mh = mw * 1.25, cols = Math.floor(mw / cell), rows = Math.floor(mh / cell);
+        const data = fxAnonMask(cols, rows), lum = new Float32Array(cols * rows);
+        for (let i = 0; i < cols * rows; i++) lum[i] = data[i * 4 + 3] ? data[i * 4] / 255 : 0;
+        const off = document.createElement('canvas'); off.width = cols * cell; off.height = rows * cell;
+        const o = off.getContext('2d'); o.font = `600 ${cell + 1}px ui-monospace,Menlo,monospace`; o.textAlign = 'center'; o.textBaseline = 'middle';
+        const put = i => { const x = (i % cols) * cell, y = Math.floor(i / cols) * cell; o.clearRect(x, y, cell, cell); if (lum[i] > .06) { o.fillStyle = `rgba(235,235,235,${Math.min(1, lum[i] * 1.05)})`; o.fillText(rc(), x + cell / 2, y + cell / 2 + .5); } };
+        for (let i = 0; i < cols * rows; i++) put(i);
+        const col = 16;
+        S = bgfx.st = { W, H, cell, cols, rows, off, put, mx: (W - cols * cell) / 2, my: H * .44 - rows * cell / 2,
+          rain: Array.from({ length: Math.ceil(W / col) }, (_, i) => ({ x: i * col + 8, y: Math.random() * -H, v: .03 + Math.random() * .05, n: 6 + (Math.random() * 12 | 0), on: Math.random() < .35, ch: Array.from({ length: 20 }, rc) })), col, gl: 0 };
+      }
+      c.fillStyle = '#040404'; c.fillRect(0, 0, W, H);
+      const vg = c.createRadialGradient(W / 2, H * .44, 20, W / 2, H * .44, H * .6); vg.addColorStop(0, 'rgba(255,255,255,.05)'); vg.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = vg; c.fillRect(0, 0, W, H);
+      // lluvia de caracteres (columnas sueltas y tenues, como en el vídeo)
+      c.font = '500 12px ui-monospace,Menlo,monospace'; c.textAlign = 'center';
+      S.rain.forEach(r => {
+        if (!r.on) { if (Math.random() < .0015 * dt / 16) { r.on = true; r.y = -r.n * 14; } return; }
+        r.y += r.v * dt; if (Math.random() < .05) r.ch[(Math.random() * 20) | 0] = rc();
+        for (let k = 0; k < r.n; k++) { const y = r.y - k * 14; if (y < -14 || y > H + 14) continue; c.fillStyle = k === 0 ? 'rgba(240,240,240,.75)' : `rgba(160,160,160,${.42 * (1 - k / r.n)})`; c.fillText(r.ch[k % 20], r.x, y); }
+        if (r.y - r.n * 14 > H) r.on = Math.random() < .5, r.y = -r.n * 14;
+      });
+      // la máscara: cambia unas pocas letras cada fotograma y «respira» despacio
+      for (let k = 0; k < 40; k++) S.put((Math.random() * S.cols * S.rows) | 0);
+      const br = .82 + .18 * Math.sin(bgfx.t * .0011);
+      c.globalAlpha = br; c.drawImage(S.off, S.mx, S.my);
+      // de vez en cuando, un fallo («glitch») que desplaza una franja
+      if (S.gl <= 0 && Math.random() < .004 * dt / 16) S.gl = 180;
+      if (S.gl > 0) { S.gl -= dt; const yy = Math.random() * S.off.height, hh = 6 + Math.random() * 18; c.globalAlpha = .9; c.drawImage(S.off, 0, yy, S.off.width, hh, S.mx + (Math.random() * 16 - 8), S.my + yy, S.off.width, hh); }
+      c.globalAlpha = 1;
+    }
+    const BGFX_DRAW = { blocks: fxBlocks, mempool: fxMempool, nodes: fxNodes, hash: fxHash, waves: fxWaves, neon: fxNeon, gold: fxGold, ring: fxRing, anon: fxAnon };
     function bgfxLoop(ts) {
       bgfx.raf = 0;
       if (bgfx.mode === 'none' || document.hidden) return;
