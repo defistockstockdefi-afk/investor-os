@@ -7225,10 +7225,9 @@ html[data-skin="cristal"]:not([data-theme="light"]) .ei {color:#ffb547;}
       { k: 'neon', ico: '🧊', n: 'Bloques neón', d: 'Cubos de cristal azul con bordes naranjas y cadenas doradas; los iconos se vuelven naranjas' },
       { k: 'gold', ico: '✨', n: 'Fórmulas doradas', d: 'Fórmulas de Bitcoin flotando en oro sobre marrón oscuro, con destellos cálidos' },
       { k: 'ring', ico: '🌀', n: 'Anillo de fórmulas', d: 'Un anillo de fórmulas que gira en 3D, dorado a un lado y azul al otro' },
-      { k: 'anon', ico: '🎭', n: 'Máscara anónima', d: 'Una máscara hecha de letras y código, con lluvia de caracteres alrededor' },
       { k: 'rotate', ico: '🔄', n: 'Rotativo', d: 'Cambia de fondo animado cada hora' }
     ];
-    const BGFX_ANIM = ['blocks', 'mempool', 'nodes', 'hash', 'waves', 'neon', 'gold', 'ring', 'anon'];
+    const BGFX_ANIM = ['blocks', 'mempool', 'nodes', 'hash', 'waves', 'neon', 'gold', 'ring'];
     // Rotativo: un fondo distinto cada hora (el mismo durante toda la hora)
     const bgfxEff = () => bgfx.mode === 'rotate' ? BGFX_ANIM[Math.floor(Date.now() / 3600000) % BGFX_ANIM.length] : bgfx.mode;
     const bgfx = { mode: 'none', cv: null, ctx: null, w: 0, h: 0, raf: 0, last: 0, t: 0, col: {}, st: null, lastH: 0 };
@@ -7481,65 +7480,7 @@ html[data-skin="cristal"]:not([data-theme="light"]) .ei {color:#ffb547;}
       for (let k = 0; k < 3; k++) { const t = (bgfx.t * .00025 + k / 3) % 1, ang = Math.PI * (.5 + t), x = cx - R * .18 + Math.cos(ang) * R * .22, y = cy + Math.sin(ang) * ry * 1.08;
         const g = c.createRadialGradient(x, y, 0, x, y, 16); g.addColorStop(0, 'rgba(255,230,160,.95)'); g.addColorStop(1, 'rgba(255,170,50,0)'); c.fillStyle = g; c.beginPath(); c.arc(x, y, 16, 0, 7); c.fill(); }
     }
-    // --- 9. Máscara anónima: una máscara hecha de letras y código, con lluvia de caracteres alrededor ---
-    function fxAnonMask(w, h) {   // dibuja la máscara (tonos de gris) en un lienzo pequeño para muestrearla
-      const o = document.createElement('canvas'); o.width = w; o.height = h; const g = o.getContext('2d');
-      const X = v => v * w, Y = v => v * h;
-      g.beginPath(); g.moveTo(X(.5), Y(.02));
-      g.bezierCurveTo(X(.86), Y(.02), X(.99), Y(.18), X(.97), Y(.4)); g.bezierCurveTo(X(.95), Y(.62), X(.8), Y(.8), X(.62), Y(.93));
-      g.quadraticCurveTo(X(.5), Y(1), X(.38), Y(.93)); g.bezierCurveTo(X(.2), Y(.8), X(.05), Y(.62), X(.03), Y(.4)); g.bezierCurveTo(X(.01), Y(.18), X(.14), Y(.02), X(.5), Y(.02)); g.closePath();
-      const sh = g.createRadialGradient(X(.5), Y(.42), 5, X(.5), Y(.48), X(.62)); sh.addColorStop(0, '#fff'); sh.addColorStop(.65, '#bbb'); sh.addColorStop(1, '#555');
-      g.fillStyle = sh; g.fill();
-      g.fillStyle = 'rgba(255,255,255,.35)'; [[.28, .6], [.72, .6]].forEach(([a, b]) => { g.beginPath(); g.ellipse(X(a), Y(b), X(.11), Y(.06), 0, 0, 7); g.fill(); });   // mejillas
-      g.fillStyle = '#000'; g.strokeStyle = '#000'; g.lineCap = 'round';
-      [[.31, 1], [.69, -1]].forEach(([cx, d]) => {   // ojos rasgados
-        g.beginPath(); g.moveTo(X(cx - .11), Y(.41)); g.quadraticCurveTo(X(cx), Y(.34), X(cx + .11), Y(.4)); g.quadraticCurveTo(X(cx), Y(.45), X(cx - .11), Y(.41)); g.fill();
-        g.lineWidth = X(.025); g.beginPath(); g.moveTo(X(cx - .14 * d), Y(.33 + (d > 0 ? .02 : 0))); g.quadraticCurveTo(X(cx), Y(.25), X(cx + .14 * d), Y(.33 + (d > 0 ? 0 : .02))); g.stroke();   // cejas
-      });
-      g.lineWidth = X(.012); g.strokeStyle = 'rgba(0,0,0,.55)'; g.beginPath(); g.moveTo(X(.5), Y(.42)); g.quadraticCurveTo(X(.47), Y(.56), X(.5), Y(.6)); g.stroke();   // nariz
-      g.beginPath(); g.moveTo(X(.5), Y(.66));   // bigote con las puntas hacia arriba
-      g.bezierCurveTo(X(.4), Y(.62), X(.28), Y(.66), X(.2), Y(.56)); g.bezierCurveTo(X(.24), Y(.7), X(.4), Y(.71), X(.5), Y(.69));
-      g.bezierCurveTo(X(.6), Y(.71), X(.76), Y(.7), X(.8), Y(.56)); g.bezierCurveTo(X(.72), Y(.66), X(.6), Y(.62), X(.5), Y(.66)); g.fillStyle = '#000'; g.fill();
-      g.lineWidth = X(.016); g.strokeStyle = '#000'; g.beginPath(); g.moveTo(X(.33), Y(.75)); g.quadraticCurveTo(X(.5), Y(.84), X(.67), Y(.75)); g.stroke();   // sonrisa
-      g.beginPath(); g.moveTo(X(.49), Y(.82)); g.lineTo(X(.5), Y(.97)); g.lineTo(X(.51), Y(.82)); g.closePath(); g.fill();   // perilla
-      return g.getImageData(0, 0, w, h).data;
-    }
-    function fxAnon(c, dt) {
-      const W = bgfx.w, H = bgfx.h, CH = '01ABCDEF₿#$%&*+=<>アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン';
-      const rc = () => CH[(Math.random() * CH.length) | 0];
-      let S = bgfx.st;
-      if (!S || S.W !== W || S.H !== H) {
-        const cell = 7, mw = Math.min(W * .82, 330), mh = mw * 1.25, cols = Math.floor(mw / cell), rows = Math.floor(mh / cell);
-        const data = fxAnonMask(cols, rows), lum = new Float32Array(cols * rows);
-        for (let i = 0; i < cols * rows; i++) lum[i] = data[i * 4 + 3] ? data[i * 4] / 255 : 0;
-        const off = document.createElement('canvas'); off.width = cols * cell; off.height = rows * cell;
-        const o = off.getContext('2d'); o.font = `600 ${cell + 1}px ui-monospace,Menlo,monospace`; o.textAlign = 'center'; o.textBaseline = 'middle';
-        const put = i => { const x = (i % cols) * cell, y = Math.floor(i / cols) * cell; o.clearRect(x, y, cell, cell); if (lum[i] > .06) { o.fillStyle = `rgba(235,235,235,${Math.min(1, lum[i] * 1.05)})`; o.fillText(rc(), x + cell / 2, y + cell / 2 + .5); } };
-        for (let i = 0; i < cols * rows; i++) put(i);
-        const col = 16;
-        S = bgfx.st = { W, H, cell, cols, rows, off, put, mx: (W - cols * cell) / 2, my: H * .44 - rows * cell / 2,
-          rain: Array.from({ length: Math.ceil(W / col) }, (_, i) => ({ x: i * col + 8, y: Math.random() * -H, v: .03 + Math.random() * .05, n: 6 + (Math.random() * 12 | 0), on: Math.random() < .35, ch: Array.from({ length: 20 }, rc) })), col, gl: 0 };
-      }
-      c.fillStyle = '#040404'; c.fillRect(0, 0, W, H);
-      const vg = c.createRadialGradient(W / 2, H * .44, 20, W / 2, H * .44, H * .6); vg.addColorStop(0, 'rgba(255,255,255,.05)'); vg.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = vg; c.fillRect(0, 0, W, H);
-      // lluvia de caracteres (columnas sueltas y tenues, como en el vídeo)
-      c.font = '500 12px ui-monospace,Menlo,monospace'; c.textAlign = 'center';
-      S.rain.forEach(r => {
-        if (!r.on) { if (Math.random() < .0015 * dt / 16) { r.on = true; r.y = -r.n * 14; } return; }
-        r.y += r.v * dt; if (Math.random() < .05) r.ch[(Math.random() * 20) | 0] = rc();
-        for (let k = 0; k < r.n; k++) { const y = r.y - k * 14; if (y < -14 || y > H + 14) continue; c.fillStyle = k === 0 ? 'rgba(240,240,240,.75)' : `rgba(160,160,160,${.42 * (1 - k / r.n)})`; c.fillText(r.ch[k % 20], r.x, y); }
-        if (r.y - r.n * 14 > H) r.on = Math.random() < .5, r.y = -r.n * 14;
-      });
-      // la máscara: cambia unas pocas letras cada fotograma y «respira» despacio
-      for (let k = 0; k < 40; k++) S.put((Math.random() * S.cols * S.rows) | 0);
-      const br = .82 + .18 * Math.sin(bgfx.t * .0011);
-      c.globalAlpha = br; c.drawImage(S.off, S.mx, S.my);
-      // de vez en cuando, un fallo («glitch») que desplaza una franja
-      if (S.gl <= 0 && Math.random() < .004 * dt / 16) S.gl = 180;
-      if (S.gl > 0) { S.gl -= dt; const yy = Math.random() * S.off.height, hh = 6 + Math.random() * 18; c.globalAlpha = .9; c.drawImage(S.off, 0, yy, S.off.width, hh, S.mx + (Math.random() * 16 - 8), S.my + yy, S.off.width, hh); }
-      c.globalAlpha = 1;
-    }
-    const BGFX_DRAW = { blocks: fxBlocks, mempool: fxMempool, nodes: fxNodes, hash: fxHash, waves: fxWaves, neon: fxNeon, gold: fxGold, ring: fxRing, anon: fxAnon };
+    const BGFX_DRAW = { blocks: fxBlocks, mempool: fxMempool, nodes: fxNodes, hash: fxHash, waves: fxWaves, neon: fxNeon, gold: fxGold, ring: fxRing };
     function bgfxLoop(ts) {
       bgfx.raf = 0;
       if (bgfx.mode === 'none' || document.hidden) return;
