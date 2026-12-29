@@ -2357,25 +2357,6 @@ html[data-skin="cristal"]:not([data-theme="light"]) .ei {color:#ffb547;}
 
       <div class="grid grid-12-lg mb-3">
         <div class="glass-card">
-          <div class="donut-card-head mb-2">
-            <h3 class="small bold muted">Distribución por Wallet</h3>
-            <button class="btn btn-glass btn-sm" onclick="openCoinGeckoRadar()">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="7.5" stroke="#9CA3AF"></circle>
-                <line x1="12" y1="2.5" x2="12" y2="6" stroke="#9CA3AF"></line>
-                <line x1="12" y1="18" x2="12" y2="21.5" stroke="#9CA3AF"></line>
-                <line x1="2.5" y1="12" x2="6" y2="12" stroke="#9CA3AF"></line>
-                <line x1="18" y1="12" x2="21.5" y2="12" stroke="#9CA3AF"></line>
-                <circle cx="12" cy="12" r="1.8" fill="#E8E32B" stroke="none"></circle>
-              </svg>
-              <span>Radar</span>
-            </button>
-          </div>
-          <div class="donut-center-wrap">
-            <div class="donut-inner"><canvas id="chartWalletDonut"></canvas></div>
-          </div>
-        </div>
-        <div class="glass-card">
           <div class="flex justify-between items-center mb-2">
             <h3 class="small bold muted">Resumen de Posiciones</h3>
             <span class="badge b-btc" id="masterCountBadge">0 activos</span>
@@ -4532,7 +4513,8 @@ html[data-skin="cristal"]:not([data-theme="light"]) .ei {color:#ffb547;}
       const tick = getComputedStyle(document.documentElement).getPropertyValue('--chart-tick').trim();
       const wArr = Object.values(a.wallets);
       if (chartDonut) chartDonut.destroy();
-      chartDonut = new Chart(document.getElementById('chartWalletDonut'), {
+      chartDonut = null;
+      if (document.getElementById('chartWalletDonut')) chartDonut = new Chart(document.getElementById('chartWalletDonut'), {
         type: 'clay',
         data: {
           labels: wArr.map(w => w.code),
