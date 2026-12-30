@@ -4986,6 +4986,7 @@ html[data-skin="cristal"]:not([data-theme="light"]) .ei {color:#ffb547;}
               <h3 class="small bold muted">Lending, Colchones y Cold Storage</h3>
               <span class="badge b-btc">${list.length} activas</span>
             </div>
+            <button type="button" class="btn btn-glass btn-sm w-full mb-2" onclick="openDepositModal()">🏦 <span>Depósito (Lending)</span></button>
             <div class="table-wrap">
               <table>
                 <thead>
@@ -5206,6 +5207,98 @@ html[data-skin="cristal"]:not([data-theme="light"]) .ei {color:#ffb547;}
       const c = defiPoolCandidates(d, llamaListMem && llamaListMem.arr).sort((a, b) => (b.tvlUsd || 0) - (a.tvlUsd || 0)).slice(0, 25);
       return c.map(p => `<option value="${p.pool}" ${d.apySrc === 'llama' && d.apyId === p.pool ? 'selected' : ''}>${escapeHtml(p.project)} · ${escapeHtml(p.symbol)}${p.poolMeta ? ' · ' + escapeHtml(p.poolMeta) : ''} · ${(Number(p.apy) || 0).toFixed(2)}%</option>`).join('');
     }
+    // ---- Depósito (Lending): dinero prestado al protocolo, sin pedir nada prestado (deuda 0) ----
+    const DEP_PROTOS = ['HyperLend', 'HypurrFi', 'Felix', 'Aave', 'Morpho', 'Spark', 'Compound', 'Kamino', 'Euler', 'Fluid'];
+    function depSources(walletId, asset) {   // de dónde puede salir el dinero: spot del mismo activo o una posición DeFi sin deuda
+      const t = assetToks(asset)[0] || '';
+      const out = [];
+      state.spot.filter(s => s.walletId === walletId && t && String(s.ticker || '').toUpperCase() === t && (Number(s.qty) || 0) > 0)
+        .forEach(s => out.push({ key: 'spot:' + s.id, label: `Mi spot: ${s.ticker} (${fmtNum(Number(s.qty))} disponibles)`, max: Number(s.qty) * (isStable(t) ? 1 : (priceOf(t) || Number(s.buy) || 0)) }));
+      state.defi.filter(d => d.walletId === walletId && !((Number(d.debt) || 0) > 0) && (Number(d.val) || 0) > 0)
+        .forEach(d => out.push({ key: 'defi:' + d.id, label: `${d.proto} · ${d.asset} (${fmtUSD(Number(d.val))})`, max: Number(d.val) }));
+      return out;
+    }
+    async function openDepositModal() {
+      const w0 = activeWalletFilter !== 'ALL' && state.wallets.some(w => w.id === activeWalletFilter) ? activeWalletFilter : (state.wallets[0] || { id: 'W1' }).id;
+      openModal({
+        badge: 'Depósito (Lending)', title: '🏦 Prestar al protocolo',
+        body: `<form onsubmit="saveDeposit(event)" class="grid grid-2" id="depForm">
+          <div class="xs muted" style="grid-column:span 2;">Para lo que depositas en un protocolo de préstamos sin pedir nada prestado: genera interés y no tiene riesgo de liquidación. Si más adelante pides prestado, edítalo y añade la deuda.</div>
+          <div><label class="field-label" for="depW">Wallet</label><select id="depW" class="select" onchange="depSync()">${state.wallets.map(w => `<option value="${w.id}" ${w.id === w0 ? 'selected' : ''}>${escapeHtml(w.code)} · ${escapeHtml(w.name)}</option>`).join('')}</select></div>
+          <div><label class="field-label" for="depProto">Protocolo</label><input id="depProto" class="input" list="depProtoList" value="HyperLend" autocomplete="off" oninput="depSync()" required /><datalist id="depProtoList">${DEP_PROTOS.map(p => `<option value="${p}"></option>`).join('')}</datalist></div>
+          <div><label class="field-label" for="depAsset">Activo depositado</label><input id="depAsset" class="input" value="USDC" autocomplete="off" oninput="depSync()" required /></div>
+          <div><label class="field-label" for="depAmt">Importe ($)</label><input id="depAmt" type="number" step="any" min="0" inputmode="decimal" class="input" placeholder="1000" oninput="depSync()" required /></div>
+          <div style="grid-column:span 2;"><label class="field-label" for="depFrom">¿De dónde sale el dinero?</label><select id="depFrom" class="select" onchange="depSync()"></select></div>
+          <div style="grid-column:span 2;"><label class="field-label" for="depApySrc">APY en vivo (DefiLlama)</label><select id="depApySrc" class="select" onchange="depSync()"></select>
+            <div id="depApyIdWrap" style="margin-top:6px;display:none"><input id="depApyId" class="input" placeholder="ID de la pool (defillama.com/yields/pool/…)" oninput="depSync()" /></div>
+            <input id="depApyMan" class="input" style="margin-top:6px;display:none" placeholder="APY manual, p. ej. 5,2 %" aria-label="APY manual" oninput="depSync()" /></div>
+          <div class="glass-inner xs" id="depHint" style="grid-column:span 2;" aria-live="polite"></div>
+          <div style="grid-column:span 2;"><button type="submit" class="btn btn-btc w-full">Guardar depósito</button></div>
+        </form>`,
+        foot: `<button type="button" class="btn btn-ghost" onclick="closeModal()">Cancelar</button>`
+      });
+      depSync();
+      if (!llamaListMem) { await loadLlamaList(false).catch(() => null); if (document.getElementById('depForm')) { document.getElementById('depApySrc').dataset.k = ''; depSync(); } }
+    }
+    function depSync() {
+      const $ = id => document.getElementById(id); if (!$('depForm')) return;
+      const w = $('depW').value, proto = $('depProto').value.trim(), asset = $('depAsset').value.trim(), amt = Math.max(0, parseFloat($('depAmt').value) || 0);
+      // origen del dinero
+      const srcs = depSources(w, asset), fk = w + '|' + asset, fromSel = $('depFrom');
+      if (fromSel.dataset.k !== fk) { const prev = fromSel.value; fromSel.innerHTML = `<option value="new">Dinero nuevo (aportación desde fuera)</option>` + srcs.map(s => `<option value="${s.key}">Sale de ${escapeHtml(s.label)}</option>`).join(''); if ([...fromSel.options].some(o => o.value === prev)) fromSel.value = prev; fromSel.dataset.k = fk; }
+      // pools de DefiLlama que encajan con protocolo + activo
+      const ak = proto + '|' + asset + '|' + !!llamaListMem, apySel = $('depApySrc');
+      if (apySel.dataset.k !== ak) {
+        const c = defiPoolCandidates({ proto, asset }, llamaListMem && llamaListMem.arr).sort((a, b) => (b.tvlUsd || 0) - (a.tvlUsd || 0)).slice(0, 25);
+        apySel.innerHTML = c.map(p => `<option value="${p.pool}" data-apy="${Number(p.apy) || 0}">${escapeHtml(p.project)} · ${escapeHtml(p.symbol)}${p.poolMeta ? ' · ' + escapeHtml(p.poolMeta) : ''} · ${(Number(p.apy) || 0).toFixed(2)}%</option>`).join('')
+          + `<option value="custom">Otro ID de pool de DefiLlama…</option><option value="">No · escribir el APY a mano</option>`;
+        if (!c.length) apySel.value = llamaListMem ? '' : 'custom';
+        apySel.dataset.k = ak;
+      }
+      $('depApyIdWrap').style.display = apySel.value === 'custom' ? '' : 'none';
+      $('depApyMan').style.display = apySel.value === '' ? '' : 'none';
+      // resumen
+      const opt = apySel.selectedOptions[0];
+      let apy = opt && opt.dataset.apy !== undefined ? Number(opt.dataset.apy) : apySel.value === '' ? parseFloat(($('depApyMan').value || '').replace(',', '.')) : (() => { const id = ($('depApyId').value.match(/[0-9a-f]{8}-[0-9a-f-]{27}/i) || [''])[0]; const p = id && llamaListMem && llamaListMem.arr.find(x => x.pool === id); return p ? Number(p.apy) : NaN; })();
+      const src = srcs.find(s => s.key === fromSel.value);
+      const lines = [];
+      if (amt > 0 && Number.isFinite(apy) && apy > 0) lines.push(`💰 A un <b>${apy.toFixed(2)} %</b> generaría unos <b>${fmtUSD(amt * apy / 100 / 12)}</b> al mes (${fmtUSD(amt * apy / 100)} al año).`);
+      else if (!llamaListMem && apySel.value === 'custom') lines.push('Cargando las pools de DefiLlama…');
+      else if (!opt || !opt.dataset.apy) lines.push(apySel.value === 'custom' ? 'Pega el ID de la pool para leer su APY en vivo.' : 'Sin APY en vivo: escribe el APY a mano o elige una pool.');
+      if (src) lines.push(amt > src.max + 0.005 ? `⚠️ Ahí solo tienes ${fmtUSD(src.max)}.` : 'Es un traspaso, no una compra: se lleva su coste y tu ROI no cambia.');
+      else lines.push('Cuenta como capital nuevo aportado.');
+      $('depHint').innerHTML = lines.join('<br>');
+    }
+    function saveDeposit(e) {
+      e.preventDefault();
+      const $ = id => document.getElementById(id);
+      const w = $('depW').value, proto = $('depProto').value.trim(), asset = $('depAsset').value.trim(), amt = Math.max(0, parseFloat($('depAmt').value) || 0);
+      if (!proto || !asset || !(amt > 0)) { toast('Pon protocolo, activo e importe', '⚠️'); return; }
+      const from = $('depFrom').value, apySrc = $('depApySrc').value;
+      const lid = apySrc === 'custom' ? (($('depApyId').value || '').match(/[0-9a-f]{8}-[0-9a-f-]{27}/i) || [''])[0] : apySrc;
+      let base = amt;
+      if (from.startsWith('spot:')) {
+        const s = state.spot.find(x => 'spot:' + x.id === from); if (!s) return;
+        const t = String(s.ticker || '').toUpperCase(), px = isStable(t) ? 1 : (priceOf(t) || Number(s.buy) || 1);
+        const q = Math.min(Number(s.qty) || 0, amt / px);
+        if (amt / px > (Number(s.qty) || 0) + 1e-9) { toast(`Solo tienes ${fmtNum(Number(s.qty))} ${s.ticker} en spot`, '⚠️'); return; }
+        base = q * (Number(s.buy) || px);
+        s.qty = +((Number(s.qty) || 0) - q).toFixed(8);
+        if (s.qty <= 1e-9) state.spot = state.spot.filter(x => x.id !== s.id);
+      } else if (from.startsWith('defi:')) {
+        const d = state.defi.find(x => 'defi:' + x.id === from); if (!d) return;
+        const v = Number(d.val) || 0; if (amt > v + 0.005) { toast(`Solo tienes ${fmtUSD(v)} en ${d.proto}`, '⚠️'); return; }
+        const b0 = Number(d.baseCost ?? d.val) || 0; base = v > 0 ? b0 * Math.min(1, amt / v) : amt;
+        d.val = +(v - amt).toFixed(2); d.baseCost = +(b0 - base).toFixed(2);
+      }
+      const man = apySrc === '' ? ($('depApyMan').value || '').trim() : '';
+      state.defi.push({ id: 'd-' + Date.now(), walletId: w, proto, asset, cat: isStableAsset(asset) ? 'Stable' : 'Lending', val: +amt.toFixed(2), baseCost: +base.toFixed(2), debt: 0,
+        apy: man ? (/%/.test(man) ? man : man + '%') : '', status: 'Depósito', apySrc: lid ? 'llama' : 'manual', apyId: lid || '' });
+      saveState(true); closeModal(); renderAll();
+      toast(`Depósito en ${proto} guardado · ${fmtUSD(amt)} ${asset}`, '🏦');
+      if (lid) fetchLiveApy(true);
+    }
+    window.openDepositModal = openDepositModal; window.depSync = depSync; window.saveDeposit = saveDeposit;
     async function openEditDefiModal(id) {
       const d = state.defi.find(x => x.id === id);
       if (!d) return;
@@ -8754,14 +8847,16 @@ html[data-skin="cristal"]:not([data-theme="light"]) .ei {color:#ffb547;}
     harvest: '<path d="M12 21V11"/><path d="M12 11c0-4 3-6 6-6 0 4-2 6-6 6z"/><path d="M12 15c0-3-2-5-5-5 0 3 2 5 5 5z"/>',
     pool: '<path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/>',
     wealth: '<path d="M3 17l6-6 4 4 8-9"/><path d="M15 6h6v6"/>',
-    wallets: '<path d="M3 7h15a3 3 0 0 1 3 3v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/><path d="M3 7V6a2 2 0 0 1 2-2h11"/><path d="M17 14h2"/>'
+    wallets: '<path d="M3 7h15a3 3 0 0 1 3 3v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/><path d="M3 7V6a2 2 0 0 1 2-2h11"/><path d="M17 14h2"/>',
+    deposit: '<path d="M3 10l9-6 9 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8"/><path d="M3 21h18"/>'
   };
-  const COLORS = ['#6EB8F2', '#C6E24C', '#10D13C', '#A98BEA', '#E48FD3', '#F29A12'];
+  const COLORS = ['#6EB8F2', '#C6E24C', '#10D13C', '#A98BEA', '#E48FD3', '#F29A12', '#5EE0C8'];
   const ITEMS = [
     { id: 'token', short: 'Token', label: 'Añadir token', run: () => openAddTokenModal() },
     { id: 'radar', short: 'Radar', label: 'Radar', run: () => openCoinGeckoRadar() },
     { id: 'harvest', short: 'Cosechar', label: 'Cosechar', run: () => openQuickHarvestModal() },
     { id: 'pool', short: 'Pool', label: 'Nueva pool', run: () => openAddPoolModal() },
+    { id: 'deposit', short: 'Depósito', label: 'Depósito (Lending)', run: () => openDepositModal() },
     { id: 'wealth', short: 'Capital', label: 'Patrimonio', run: () => openWealthHistoryModal() },
     { id: 'wallets', short: 'Wallets', label: 'Wallets', run: () => openManageWalletsModal() }
   ];
@@ -8769,7 +8864,7 @@ html[data-skin="cristal"]:not([data-theme="light"]) .ei {color:#ffb547;}
   const svg = n => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + ICON[n] + '</svg>';
 
   function render() {
-    const R = 300, a0 = 150, step = 11.6;
+    const R = 300, a0 = 156, step = 11;
     dock.dataset.style = 'fan';
     layer.innerHTML = '<div class="mf-root">' + ITEMS.map((it, i) => {
       const a = (a0 - i * step) * Math.PI / 180;
