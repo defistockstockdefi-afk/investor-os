@@ -1688,6 +1688,13 @@
     .cs-e { position:absolute; left:0; right:0; top:5px; height:12px; border-radius:50%; background:repeating-linear-gradient(90deg, #8a4a04 0 1.5px, #c9700a 1.5px 3px); box-shadow:inset 0 -2px 2px rgba(0,0,0,.35), 0 1px 2px rgba(0,0,0,.4); }
     .cs-f { position:absolute; left:0; right:0; top:0; height:12px; border-radius:50%; background:radial-gradient(ellipse at 40% 35%, #ffe0a3, #F7931A 55%, #b8620a); box-shadow:inset 0 0 0 1.5px #ffc46b, inset 0 0 0 3px rgba(150,80,5,.45); display:grid; place-items:center; }
     .cs-f b { font:900 11px/1 system-ui,sans-serif; color:#fff5e0; transform:scaleY(.5); text-shadow:0 1px 0 rgba(120,60,0,.6); }
+    /* ---------- Editar préstamo: filas de colateral ---------- */
+    .ln-row { display:grid; grid-template-columns: 1fr 1.2fr 40px; gap:6px; margin-bottom:8px; padding-bottom:8px; border-bottom:1px dashed var(--glass-border); }
+    .ln-row .ln-a, .ln-row .ln-m { grid-column: 1 / -1; }
+    .ln-row .ln-x { min-width:40px; min-height:40px; color:var(--text-secondary); font-weight:800; }
+    .ln-chk { display:flex; gap:10px; align-items:flex-start; font-size:.8rem; cursor:pointer; }
+    html:not([data-theme="light"]) #lnSum .c-crimson { color:#ff9e9e; }
+    .ln-chk input { width:20px; height:20px; margin-top:2px; accent-color: var(--btc); flex:0 0 auto; }
     /* ---------- Bloques neón: tonos azul noche + naranja brillante ---------- */
     html.fx-neon:not([data-theme="light"]) { --bg-base:#050a17; }
     html.fx-neon:not([data-theme="light"]) body { background-color:#050a17; }
@@ -4998,7 +5005,7 @@ html[data-skin="cristal"]:not([data-theme="light"]) .ei {color:#ffb547;}
                       <td class="bold">${escapeHtml(getWalletById(d.walletId).code)}</td>
                       <td class="bold">${escapeHtml(d.proto)}</td>
                       <td>${discreteMode ? escapeHtml(d.cat) : escapeHtml(d.asset)}</td>
-                      <td class="c-btc">${(() => { const a = defiApy(d); return a ? `${a.apy.toFixed(2)}% <span class="xs ${a.live ? 'c-emerald' : 'muted'}">${a.live ? '● en vivo' : '· último dato'}</span>` : escapeHtml(d.apy || d.status); })()}</td>
+                      <td class="c-btc">${(Number(d.debt) || 0) > 0 ? (() => { const y = lendYield(d); return `<span class="${y.net >= 0 ? 'c-emerald' : 'c-crimson'}">${y.net >= 0 ? '+' : '−'}${dUSD(Math.abs(y.net) / 12)}/mes</span>${d.accrue ? ' <span class="xs muted">· sumando</span>' : ''}`; })() : (() => { const a = defiApy(d); return a ? `${a.apy.toFixed(2)}% <span class="xs ${a.live ? 'c-emerald' : 'muted'}">${a.live ? '● en vivo' : '· último dato'}</span>` : escapeHtml(d.apy || d.status); })()}</td>
                       <td class="text-right bold">${dUSD(defiLive(d).val)}</td>
                       <td class="text-center"><button class="icon-btn-s7" onclick="openEditDefiModal('${d.id}')" title="Editar">${ICONS_S7.pen}</button></td>
                     </tr>`).join('') || '<tr><td colspan="6" class="text-center muted">Sin posiciones DeFi en esta wallet.</td></tr>'}
@@ -5299,9 +5306,142 @@ html[data-skin="cristal"]:not([data-theme="light"]) .ei {color:#ffb547;}
       if (lid) fetchLiveApy(true);
     }
     window.openDepositModal = openDepositModal; window.depSync = depSync; window.saveDeposit = saveDeposit;
+    // ---- Préstamos (posiciones con deuda): colateral y deuda editables, APY por token e intereses acumulados ----
+    // d.collApy = { UBTC: { id: 'pool-defillama' } | { man: 1.4 } }, d.borrowApy = % del préstamo (a mano),
+    // d.debtAsset = 'USDC', d.accrue = true/false, d.accAt = última vez que se sumaron intereses (ms).
+    function lendTokApy(d, raw) {
+      const c = (d.collApy || {})[raw] || (d.collApy || {})[String(raw).toUpperCase()];
+      if (!c) return null;
+      if (c.id) { const v = apyLive.llama?.[c.id]; if (Number.isFinite(v)) return { apy: v, live: true }; return Number.isFinite(Number(c.last)) ? { apy: Number(c.last), live: false } : null; }
+      return Number.isFinite(Number(c.man)) ? { apy: Number(c.man), live: false, man: true } : null;
+    }
+    // Interés al año en $: lo que genera el colateral y lo que cuesta la deuda
+    function lendYield(d) {
+      const toks = parseCollateral(d.asset);
+      let earn = 0, known = 0;
+      toks.forEach(c => { const a = lendTokApy(d, c.raw), px = isStable(c.t) ? 1 : priceOf(c.t); if (a && px > 0) { earn += c.q * px * a.apy / 100; known++; } });
+      const debt = Number(d.debt) || 0, br = Number(d.borrowApy);
+      const cost = Number.isFinite(br) ? debt * br / 100 : 0;
+      return { earn, cost, net: earn - cost, complete: known === toks.length && (debt <= 0 || Number.isFinite(br)) };
+    }
+    const fmtQty = q => String(Number((Number(q) || 0).toFixed(8)));
+    const collatStr = rows => rows.filter(r => r.raw && r.q > 0).map(r => `${r.raw} (${fmtQty(r.q)})`).join(' + ');
+    // Suma los intereses desde la última vez a las cantidades de colateral y a la deuda (todo el resto de la app lee de ahí)
+    function accrueLending(now = Date.now()) {
+      let ch = false;
+      (state.defi || []).forEach(d => {
+        if (!d.accrue || !((Number(d.debt) || 0) > 0)) return;
+        const t0 = Number(d.accAt) || now; d.accAt = now;
+        const yrs = (now - t0) / (365.25 * 864e5); if (!(yrs > 0)) return;
+        const g = apy => Math.pow(1 + apy / 100, yrs);
+        const rows = parseCollateral(d.asset).map(c => { const a = lendTokApy(d, c.raw); return { raw: c.raw, q: a ? c.q * g(a.apy) : c.q }; });
+        const s = collatStr(rows); if (s && s !== d.asset) d.asset = s;
+        const br = Number(d.borrowApy); if (Number.isFinite(br) && br > 0) d.debt = (Number(d.debt) || 0) * g(br);
+        ch = true;
+      });
+      if (ch) saveState(false);
+      return ch;
+    }
+    function lendAutoLink(d, arr) {   // enlaza cada token de colateral con su pool de DefiLlama (la de más TVL del protocolo)
+      d.collApy = d.collApy || {};
+      parseCollateral(d.asset).forEach(c => {
+        if (d.collApy[c.raw]) return;
+        const p = defiPoolCandidates({ proto: d.proto, asset: c.raw }, arr).sort((a, b) => (b.tvlUsd || 0) - (a.tvlUsd || 0))[0];
+        if (p) d.collApy[c.raw] = { id: p.pool, last: Number(p.apy) };
+      });
+    }
+    async function openEditLendModal(id) {
+      const d = state.defi.find(x => x.id === id); if (!d) return;
+      if (!llamaListMem) await loadLlamaList(false).catch(() => null);
+      accrueLending();
+      const arr = llamaListMem && llamaListMem.arr;
+      const rows = parseCollateral(d.asset);
+      const tokOpts = (raw) => {
+        const cur = (d.collApy || {})[raw] || {};
+        const c = defiPoolCandidates({ proto: d.proto, asset: raw }, arr).sort((a, b) => (b.tvlUsd || 0) - (a.tvlUsd || 0)).slice(0, 12);
+        const auto = !cur.id && !Number.isFinite(Number(cur.man)) && c[0] ? c[0].pool : '';
+        return c.map(p => `<option value="${p.pool}" data-apy="${Number(p.apy) || 0}" ${cur.id === p.pool || auto === p.pool ? 'selected' : ''}>${escapeHtml(p.project)} · ${escapeHtml(p.symbol)} · ${(Number(p.apy) || 0).toFixed(2)}%</option>`).join('')
+          + (cur.id && !c.some(p => p.pool === cur.id) ? `<option value="${cur.id}" selected>Pool ${escapeHtml(cur.id.slice(0, 8))}…</option>` : '')
+          + `<option value="man" ${Number.isFinite(Number(cur.man)) ? 'selected' : ''}>APY a mano</option><option value="" ${!c.length && !cur.id && !Number.isFinite(Number(cur.man)) ? 'selected' : ''}>Sin interés</option>`;
+      };
+      const rowHtml = (r, i) => `<div class="ln-row" data-i="${i}">
+          <input class="input ln-t" aria-label="Token de colateral" value="${escapeHtml(r.raw)}" placeholder="UBTC" oninput="lnSync()" />
+          <input class="input ln-q" aria-label="Cantidad de ${escapeHtml(r.raw || 'token')}" type="number" step="any" min="0" inputmode="decimal" value="${fmtQty(r.q)}" oninput="lnSync()" />
+          <button type="button" class="icon-btn-s7 ln-x" aria-label="Quitar ${escapeHtml(r.raw || 'token')}" onclick="this.closest('.ln-row').remove(); lnSync()">✕</button>
+          <select class="select ln-a" aria-label="APY de ${escapeHtml(r.raw || 'token')}" onchange="lnSync()">${tokOpts(r.raw)}</select>
+          <input class="input ln-m" aria-label="APY a mano de ${escapeHtml(r.raw || 'token')} (%)" type="number" step="any" inputmode="decimal" placeholder="APY %" value="${Number.isFinite(Number(((d.collApy || {})[r.raw] || {}).man)) ? d.collApy[r.raw].man : ''}" oninput="lnSync()" />
+        </div>`;
+      openModal({
+        badge: 'Editar préstamo', title: `✏️ ${d.proto} · ${getWalletById(d.walletId).code}`,
+        body: `<form onsubmit="saveEditLend(event, '${d.id}')" id="lnForm" data-id="${d.id}">
+          <div class="xs muted mb-2">Copia aquí las cantidades que ves en ${escapeHtml(d.proto)}. Cada token puede leer su APY en vivo de DefiLlama.</div>
+          <div class="field-label">Colateral depositado</div>
+          <div id="lnRows">${rows.map(rowHtml).join('')}</div>
+          <button type="button" class="btn btn-glass btn-sm w-full mb-3" onclick="lnAddRow()">+ Añadir token</button>
+          <div class="grid grid-2">
+            <div><label class="field-label" for="lnDebt">Deuda ($)</label><input id="lnDebt" class="input" type="number" step="any" min="0" inputmode="decimal" value="${+(Number(d.debt) || 0).toFixed(2)}" oninput="lnSync()" required /></div>
+            <div><label class="field-label" for="lnDebtA">Activo de la deuda</label><input id="lnDebtA" class="input" value="${escapeHtml(d.debtAsset || 'USDC')}" /></div>
+            <div><label class="field-label" for="lnBr">APY del préstamo (%)</label><input id="lnBr" class="input" type="number" step="any" min="0" inputmode="decimal" placeholder="De ${escapeHtml(d.proto)}" value="${Number.isFinite(Number(d.borrowApy)) && d.borrowApy !== '' ? d.borrowApy : ''}" oninput="lnSync()" /></div>
+            <div><label class="field-label" for="lnBase">Coste base ($)</label><input id="lnBase" class="input" type="number" step="any" value="${d.baseCost ?? d.val}" required /></div>
+          </div>
+          <label class="ln-chk mt-2"><input type="checkbox" id="lnAcc" ${d.accrue ? 'checked' : ''} onchange="lnSync()" /> <span>Sumar los intereses automáticamente<br><small class="muted">El colateral y la deuda crecen solos con su APY. Cuando copies los números de ${escapeHtml(d.proto)}, se reajusta.</small></span></label>
+          <div class="glass-inner xs mt-2" id="lnSum" aria-live="polite"></div>
+          <button type="submit" class="btn btn-btc w-full mt-3">Guardar préstamo</button>
+        </form>`,
+        foot: `<button type="button" class="btn-del-pool" onclick="deleteDefiConfirm('${d.id}')">${ICONS_S7.trash} <span>Eliminar posición</span></button>
+          <button type="button" class="btn btn-ghost" onclick="closeModal()">Cerrar</button>`
+      });
+      window._lnRowHtml = rowHtml;
+      lnSync();
+    }
+    function lnRead() {
+      return [...document.querySelectorAll('#lnRows .ln-row')].map(r => {
+        const raw = r.querySelector('.ln-t').value.trim(), q = parseFloat(r.querySelector('.ln-q').value) || 0, sel = r.querySelector('.ln-a');
+        const m = parseFloat(r.querySelector('.ln-m').value);
+        const opt = sel.selectedOptions[0];
+        const apy = sel.value === 'man' ? (Number.isFinite(m) ? m : null) : sel.value === '' ? null : (opt && opt.dataset.apy !== undefined ? Number(opt.dataset.apy) : (apyLive.llama?.[sel.value] ?? null));
+        return { raw, q, t: canonTicker(raw), src: sel.value, man: m, apy, last: opt && opt.dataset.apy !== undefined ? Number(opt.dataset.apy) : undefined };
+      });
+    }
+    function lnSync() {
+      if (!document.getElementById('lnForm')) return;
+      document.querySelectorAll('#lnRows .ln-row').forEach(r => { r.querySelector('.ln-m').style.display = r.querySelector('.ln-a').value === 'man' ? '' : 'none'; });
+      const rows = lnRead(), debt = parseFloat(document.getElementById('lnDebt').value) || 0, br = parseFloat(document.getElementById('lnBr').value);
+      let col = 0, earn = 0, miss = [];
+      rows.forEach(r => { if (!r.raw || !(r.q > 0)) return; const px = isStable(r.t) ? 1 : priceOf(r.t); if (!(px > 0)) { miss.push(r.raw); return; } col += r.q * px; if (Number.isFinite(r.apy)) earn += r.q * px * r.apy / 100; });
+      const cost = Number.isFinite(br) ? debt * br / 100 : 0, net = earn - cost;
+      const ltv = col > 0 ? debt / col * 100 : 0;
+      document.getElementById('lnSum').innerHTML = [
+        `Colateral <b>${fmtUSD(col)}</b> · Deuda <b>${fmtUSD(debt)}</b> · LTV <b>${ltv.toFixed(1)} %</b>`,
+        `💰 Genera <b class="c-emerald">${fmtUSD(earn / 12)}</b>/mes${debt > 0 ? ` · el préstamo cuesta <b class="c-crimson">${Number.isFinite(br) ? fmtUSD(cost / 12) : '¿?'}</b>/mes` : ''}`,
+        `Neto: <b class="${net >= 0 ? 'c-emerald' : 'c-crimson'}">${net >= 0 ? '+' : '−'}${fmtUSD(Math.abs(net) / 12)}/mes</b> (${net >= 0 ? '+' : '−'}${fmtUSD(Math.abs(net))} al año)`,
+        debt > 0 && !Number.isFinite(br) ? '<span class="c-amber">Pon el APY del préstamo (lo ves en tu panel de HyperLend): DefiLlama no lo da gratis.</span>' : '',
+        miss.length ? `<span class="c-amber">Sin precio en vivo para ${escapeHtml(miss.join(', '))}.</span>` : ''
+      ].filter(Boolean).join('<br>');
+    }
+    function lnAddRow() { const box = document.getElementById('lnRows'); box.insertAdjacentHTML('beforeend', window._lnRowHtml({ raw: '', q: 0 }, box.children.length)); box.lastElementChild.querySelector('.ln-t').focus(); lnSync(); }
+    function saveEditLend(e, id) {
+      e.preventDefault();
+      const d = state.defi.find(x => x.id === id); if (!d) return;
+      const rows = lnRead().filter(r => r.raw && r.q > 0);
+      if (!rows.length) { toast('Añade al menos un token de colateral', '⚠️'); return; }
+      d.asset = collatStr(rows);
+      d.collApy = {};
+      rows.forEach(r => { if (r.src === 'man') { if (Number.isFinite(r.man)) d.collApy[r.raw] = { man: r.man }; } else if (r.src) d.collApy[r.raw] = { id: r.src, last: r.last }; });
+      d.debt = Math.max(0, parseFloat(document.getElementById('lnDebt').value) || 0);
+      d.debtAsset = document.getElementById('lnDebtA').value.trim() || 'USDC';
+      const br = parseFloat(document.getElementById('lnBr').value); d.borrowApy = Number.isFinite(br) ? br : '';
+      d.baseCost = parseFloat(document.getElementById('lnBase').value) || 0;
+      d.accrue = document.getElementById('lnAcc').checked; d.accAt = Date.now();
+      const y = lendYield(d); d.apy = `${y.net >= 0 ? '+' : '−'}${fmtUSD(Math.abs(y.net) / 12)}/mes`;
+      saveState(true); closeModal(); renderAll(); toast('Préstamo actualizado', '🏦');
+      if (Object.values(d.collApy).some(c => c.id)) fetchLiveApy(true);
+    }
+    window.openEditLendModal = openEditLendModal; window.lnSync = lnSync; window.lnAddRow = lnAddRow; window.saveEditLend = saveEditLend;
     async function openEditDefiModal(id) {
       const d = state.defi.find(x => x.id === id);
       if (!d) return;
+      if ((Number(d.debt) || 0) > 0) return openEditLendModal(id);
       if (!llamaListMem) await loadLlamaList(false).catch(() => null);
       openModal({
         badge: 'Editar DeFi / Lending', title: `✏️ ${d.proto} (${d.asset})`,
@@ -5607,7 +5747,8 @@ html[data-skin="cristal"]:not([data-theme="light"]) .ei {color:#ffb547;}
     function autoLinkDefi(arr) {
       let ch = false;
       (state.defi || []).forEach(d => {
-        if (d.apySrc !== undefined || (Number(d.debt) || 0) > 0) return;
+        if ((Number(d.debt) || 0) > 0) { if (!d.collApy) { lendAutoLink(d, arr); if (Object.keys(d.collApy).length) ch = true; } return; }
+        if (d.apySrc !== undefined) return;
         const c = defiPoolCandidates(d, arr);
         if (c.length === 1) { d.apySrc = 'llama'; d.apyId = c[0].pool; ch = true; }
       });
@@ -5622,13 +5763,14 @@ html[data-skin="cristal"]:not([data-theme="light"]) .ei {color:#ffb547;}
     let apyFetching = false;
     async function fetchLiveApy(force = false) {
       if (apyFetching) return;
-      if ((state.defi || []).some(d => d.apySrc === undefined && d.proto && !((Number(d.debt) || 0) > 0))) {
+      if ((state.defi || []).some(d => d.proto && ((Number(d.debt) || 0) > 0 ? !d.collApy : d.apySrc === undefined))) {
         const L0 = await loadLlamaList(false);
         if (L0 && autoLinkDefi(L0.arr)) { saveState(false); force = true; }
       }
       const pools = state.defiStrategy.pools;
       const bIds = [...new Set(pools.filter(p => p.apySrc === 'beefy' && p.apyId).map(p => p.apyId))];
-      const lIds = [...new Set([...pools, ...(state.defi || [])].filter(p => p.apySrc === 'llama' && p.apyId).map(p => p.apyId))];
+      const lIds = [...new Set([...[...pools, ...(state.defi || [])].filter(p => p.apySrc === 'llama' && p.apyId).map(p => p.apyId),
+        ...(state.defi || []).flatMap(d => Object.values(d.collApy || {}).map(c => c && c.id).filter(Boolean))])];
       const now = Date.now();
       const needB = bIds.length && (force || now - (apyLive.beefyAt || 0) > APY_TTL || bIds.some(id => !(apyLive.beefy && id in apyLive.beefy)));
       const needL = lIds.length && (force || now - (apyLive.llamaAt || 0) > APY_TTL || lIds.some(id => !(apyLive.llama && id in apyLive.llama)));
@@ -7647,6 +7789,7 @@ html[data-skin="cristal"]:not([data-theme="light"]) .ei {color:#ffb547;}
 
 
     function renderAll() {
+      try { accrueLending(); } catch (e) { console.error(e); }
       updateBackupReminderUI();
       renderPreResetInfo();
       try { recordTokenSnapshot(); evaluateRiskAlerts(); } catch (e) { console.error(e); }
