@@ -3841,7 +3841,7 @@ html[data-skin="cristal"]:not([data-theme="light"]) .ei {color:#ffb547;}
       if (!Array.isArray(parsed.sales)) parsed.sales = [];
       parsed.defiStrategy.pools.forEach(pl => {
         if (!(Number(pl.openedAt) > 0)) pl.openedAt = Date.now() - Math.max(1, Number(pl.daysActive) || 30) * 86400000;
-        if (!['manual', 'beefy', 'llama'].includes(pl.apySrc)) pl.apySrc = 'manual';
+        if (!['manual', 'beefy', 'llama', 'harvest'].includes(pl.apySrc)) pl.apySrc = 'manual';
         if (typeof pl.apyId !== 'string') pl.apyId = '';
         if (!['none', 'beefy', 'usd', 'ratio'].includes(pl.rangeMode)) pl.rangeMode = 'none';
       });
@@ -5820,7 +5820,7 @@ html[data-skin="cristal"]:not([data-theme="light"]) .ei {color:#ffb547;}
       let touched = false;
       pools.forEach(p => {
         const v = p.apySrc === 'beefy' ? apyLive.beefy?.[p.apyId] : p.apySrc === 'llama' ? apyLive.llama?.[p.apyId] : undefined;
-        if (Number.isFinite(v)) { p.nominalApr = Math.round(v * 100) / 100; p.apyAt = now; touched = true; }
+        if (Number.isFinite(v)) { p.apyLastLive = Math.round(v * 100) / 100; p.apyAt = now; touched = true; }
       });
       (state.defi || []).forEach(d => {
         const v = d.apySrc === 'llama' ? apyLive.llama?.[d.apyId] : undefined;
@@ -5829,14 +5829,30 @@ html[data-skin="cristal"]:not([data-theme="light"]) .ei {color:#ffb547;}
       if (touched) saveState(false);
       renderAll();
     }
+    // APR = interés simple (lo que pagan las comisiones); APY = con reinversión. APY = (1 + APR/n)^n − 1.
+    const POOL_COMP = [{ n: 0, l: 'No reinvierto (APY = APR)' }, { n: 365, l: 'A diario / auto-compound' }, { n: 52, l: 'Cada semana' }, { n: 12, l: 'Cada mes' }];
+    const aprToApy = (apr, n) => n > 0 ? (Math.pow(1 + apr / 100 / n, n) - 1) * 100 : apr;
+    const apyToApr = (apy, n) => n > 0 ? n * (Math.pow(1 + apy / 100, 1 / n) - 1) * 100 : apy;
+    const poolComp = p => Number.isFinite(Number(p.compound)) && p.compound !== '' ? Number(p.compound) : (p.apySrc === 'beefy' ? 365 : 0);
     function poolApy(p) {
+      const n = poolComp(p);
+      if (p.apySrc === 'harvest') {   // APR real calculado con lo que has cosechado
+        const r = calcPoolRealApr(p), ok = r.hasFees;
+        const apr = ok ? r.globalRealApr : Number(p.nominalApr) || 0;
+        return { apr, apy: aprToApy(apr, n), kind: 'apr', live: ok, src: ok ? `tus cosechas · ${r.daysTracked} d` : 'sin cosechas aún · manual', at: 0 };
+      }
       const v = p.apySrc === 'beefy' ? apyLive.beefy?.[p.apyId] : p.apySrc === 'llama' ? apyLive.llama?.[p.apyId] : undefined;
-      if (Number.isFinite(v)) return { apy: v, live: true, src: p.apySrc === 'beefy' ? 'Beefy en vivo' : 'DefiLlama en vivo', at: p.apySrc === 'beefy' ? apyLive.beefyAt : apyLive.llamaAt };
+      if (Number.isFinite(v)) return { apy: v, apr: apyToApr(v, n || 365), kind: 'apy', live: true, src: p.apySrc === 'beefy' ? 'Beefy en vivo' : 'DefiLlama en vivo', at: p.apySrc === 'beefy' ? apyLive.beefyAt : apyLive.llamaAt };
       const at = Number(p.apyAt) || 0;
       const when = at ? new Date(at).toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit' }) : '';
-      const src = p.apySrc === 'manual' ? 'manual' : (p.apySrc === 'beefy' ? 'Beefy' : 'DefiLlama') + ' · último dato';
-      return { apy: Number(p.nominalApr) || 0, live: false, src: when ? `${src} ${when}` : src, at };
+      if (p.apySrc === 'beefy' || p.apySrc === 'llama') {
+        const last = Number(p.apyLastLive ?? p.nominalApr) || 0, src = (p.apySrc === 'beefy' ? 'Beefy' : 'DefiLlama') + ' · último dato';
+        return { apy: last, apr: apyToApr(last, n || 365), kind: 'apy', live: false, src: when ? `${src} ${when}` : src, at };
+      }
+      const val = Number(p.nominalApr) || 0, kind = p.rateKind === 'apr' ? 'apr' : 'apy';
+      return kind === 'apr' ? { apr: val, apy: aprToApy(val, n), kind, live: false, src: 'APR manual', at } : { apy: val, apr: apyToApr(val, n), kind, live: false, src: 'APY manual', at };
     }
+    const pctS = v => (Number(v) || 0).toFixed(1) + '%';
     // Rango de precio: 'usd' = precio en $ de un token; 'ratio' = precio de tokenA expresado en tokenB; 'beefy' = lo gestiona Beefy.
     function poolRange(p) {
       const m = p.rangeMode;
@@ -5888,7 +5904,7 @@ html[data-skin="cristal"]:not([data-theme="light"]) .ei {color:#ffb547;}
     function apyLine(p) {
       const a = poolApy(p), r = poolRange(p);
       const paused = p.status === 'Fuera de Rango' && !(r && r.managed);
-      return `APY <strong class="${paused ? 'c-amber' : 'c-emerald'}">${a.apy.toFixed(1)}%</strong> <span class="muted" style="font-size:0.75rem;">${a.live ? '● ' : ''}${escapeHtml(a.src)}</span>${paused ? ' <span class="c-amber">· ⏸ sin generar</span>' : ''}`;
+      return `APR <strong class="${paused ? 'c-amber' : 'c-emerald'}">${pctS(a.apr)}</strong> · APY <strong class="${paused ? 'c-amber' : 'c-emerald'}">${pctS(a.apy)}</strong> <span class="muted" style="font-size:0.75rem;">${a.live ? '● ' : ''}${escapeHtml(a.src)}</span>${paused ? ' <span class="c-amber">· ⏸ sin generar</span>' : ''}`;
     }
 
     function calcPoolRealApr(p) {
@@ -5906,7 +5922,7 @@ html[data-skin="cristal"]:not([data-theme="light"]) .ei {color:#ffb547;}
         const lDays = Math.max(1, Number(last.days) || daysTracked);
         lastHarvestApr = ((Number(last.usd) || 0) / refCap) * (365 / lDays) * 100;
       }
-      return { globalRealApr, monthlyRealYield, lastHarvestApr, daysTracked, refCap };
+      return { globalRealApr, monthlyRealYield, lastHarvestApr, daysTracked, refCap, hasFees: totalFeesUsd > 0 };
     }
 
     // Ajuste manual del Bote (corrige cifras sin origen). Guarda el valor anterior para poder deshacerlo.
@@ -6080,18 +6096,19 @@ html[data-skin="cristal"]:not([data-theme="light"]) .ei {color:#ffb547;}
             </div>
           </div>
 
-          <!-- 2. APY de la pool (una sola cifra, con su fuente) -->
+          <!-- 2. Rentabilidad de la pool: APR y APY, con su fuente -->
           ${(() => {
             const A = poolApy(p), R = poolRange(p);
             const paused = p.status === 'Fuera de Rango' && !(R && R.managed);
             const eff = paused ? 0 : A.apy;
             const daily = p.currentVal * eff / 100 / 365;
             return `<div class="pool-apr-box mb-3">
-            <div class="kpi-label c-emerald mb-2">⚡ APY DE LA POOL · ${A.live ? '● ' : ''}${escapeHtml(A.src).toUpperCase()}</div>
+            <div class="kpi-label c-emerald mb-2">⚡ RENTABILIDAD DE LA POOL · ${A.live ? '● ' : ''}${escapeHtml(A.src).toUpperCase()}</div>
             <div class="grid grid-2 text-center">
               <div>
-                <div class="xs muted">APY</div>
-                <div class="bold ${paused ? 'c-amber' : 'c-emerald'}" style="font-size:1.25rem;">${A.apy.toFixed(1)}%</div>
+                <div class="xs muted">APR · APY</div>
+                <div class="bold ${paused ? 'c-amber' : 'c-emerald'}" style="font-size:1.1rem;">${pctS(A.apr)} <span class="muted" style="font-weight:600">·</span> ${pctS(A.apy)}</div>
+                <div class="xs muted">${A.kind === 'apr' ? 'APY calculado' : 'APR calculado'} · ${escapeHtml(POOL_COMP.find(c => c.n === poolComp(p))?.l || '')}</div>
               </div>
               <div>
                 <div class="xs muted">Yield mensual</div>
@@ -6107,6 +6124,7 @@ html[data-skin="cristal"]:not([data-theme="light"]) .ei {color:#ffb547;}
               </div>
             </div>
             ${paused ? '<div class="xs c-amber mt-2">⏸ Fuera de rango: la pool no genera fees hasta que el precio vuelva al rango.</div>' : ''}
+            ${(() => { const R = calcPoolRealApr(p); return R.hasFees && p.apySrc !== 'harvest' ? `<div class="xs mt-2">📈 Según tus cosechas: APR real <b>${pctS(R.globalRealApr)}</b> (≈ APY ${pctS(aprToApy(R.globalRealApr, poolComp(p) || 365))}) en ${R.daysTracked} días${R.lastHarvestApr !== null ? ` · último cobro ${pctS(R.lastHarvestApr)}` : ''}. <button type="button" class="btn btn-glass btn-sm" style="min-height:32px;padding:0 10px" onclick="usePoolHarvestApr('${p.id}')">Usar este APR</button></div>` : ''; })()}
             ${rangeLine(p)}
           </div>`;
           })()}
@@ -6137,15 +6155,15 @@ html[data-skin="cristal"]:not([data-theme="light"]) .ei {color:#ffb547;}
 
           <!-- 5. Actualizar Valor ($), APR Nominal, Días y Estado -->
           <div class="glass-inner mb-3">
-            <div class="kpi-label mb-2">ACTUALIZAR VALOR ($), APY MANUAL, DÍAS Y ESTADO</div>
+            <div class="kpi-label mb-2">ACTUALIZAR VALOR ($), APR / APY MANUAL, DÍAS Y ESTADO</div>
             <form onsubmit="savePoolMeta(event, '${p.id}')" style="display:grid;grid-template-columns:1.15fr 1fr 0.75fr 1.1fr 0.7fr;gap:5px;align-items:end;">
               <div>
                 <label class="field-label" for="pmEditVal">Valor ($)</label>
                 <input id="pmEditVal" type="number" step="any" min="0" class="input" style="padding:0.42rem 0.45rem;" value="${p.currentVal}" required />
               </div>
               <div>
-                <label class="field-label" for="pmEditApr">APY %</label>
-                <input id="pmEditApr" type="number" step="any" min="0" class="input" style="padding:0.42rem 0.45rem;" value="${p.nominalApr || 0}" />
+                <label class="field-label" for="pmEditApr" id="pmEditAprLbl">${p.rateKind === 'apr' ? 'APR' : 'APY'} %</label>
+                <input id="pmEditApr" type="number" step="any" min="0" class="input" style="padding:0.42rem 0.45rem;" value="${p.nominalApr || 0}" oninput="pmRateSync()" />
               </div>
               <div>
                 <label class="field-label" for="pmEditDays">Días</label>
@@ -6160,6 +6178,11 @@ html[data-skin="cristal"]:not([data-theme="light"]) .ei {color:#ffb547;}
                 </select>
               </div>
               <button type="submit" class="btn btn-emerald btn-sm" style="height:36px;">OK</button>
+              <div style="grid-column:1/-1;display:grid;grid-template-columns:1fr 1.6fr;gap:5px;">
+                <div><label class="field-label" for="pmKind">Lo que pongo es</label><select id="pmKind" class="select" style="padding:0.42rem 0.35rem;font-size:0.76rem;" onchange="pmRateSync()"><option value="apr" ${p.rateKind === 'apr' ? 'selected' : ''}>APR</option><option value="apy" ${p.rateKind !== 'apr' ? 'selected' : ''}>APY</option></select></div>
+                <div><label class="field-label" for="pmComp">¿Reinviertes las comisiones?</label><select id="pmComp" class="select" style="padding:0.42rem 0.35rem;font-size:0.76rem;" onchange="pmRateSync()">${POOL_COMP.map(c => `<option value="${c.n}" ${poolComp(p) === c.n ? 'selected' : ''}>${c.l}</option>`).join('')}</select></div>
+                <div class="xs muted" id="pmRateOut" style="grid-column:1/-1;" aria-live="polite"></div>
+              </div>
             </form>
           </div>
 
@@ -6173,6 +6196,7 @@ html[data-skin="cristal"]:not([data-theme="light"]) .ei {color:#ffb547;}
                   <option value="manual" ${p.apySrc === 'manual' ? 'selected' : ''}>Manual</option>
                   <option value="beefy" ${p.apySrc === 'beefy' ? 'selected' : ''}>Beefy (en vivo)</option>
                   <option value="llama" ${p.apySrc === 'llama' ? 'selected' : ''}>DefiLlama (en vivo)</option>
+                  <option value="harvest" ${p.apySrc === 'harvest' ? 'selected' : ''}>Mis cosechas (APR automático)</option>
                 </select>
               </div>
               <div>
@@ -6239,6 +6263,7 @@ html[data-skin="cristal"]:not([data-theme="light"]) .ei {color:#ffb547;}
           <button type="button" class="btn btn-ghost" onclick="closeModal()">Cerrar</button>`
       });
       try { renderPond(document.getElementById('pondOne'), [p], true); } catch (er) { console.error(er); }
+      try { pmRateSync(); } catch (er) {}
     }
 
     function logEarnedFeeToken(e, id) {
@@ -6284,7 +6309,7 @@ html[data-skin="cristal"]:not([data-theme="light"]) .ei {color:#ffb547;}
       if (!p) return;
       p.apySrc = document.getElementById('paSrc').value;
       p.apyId = document.getElementById('paId').value.trim();
-      if (p.apySrc !== 'manual' && !p.apyId) { toast('Falta el ID: pulsa Buscar y elige la pool', '⚠️'); return; }
+      if (p.apySrc !== 'manual' && p.apySrc !== 'harvest' && !p.apyId) { toast('Falta el ID: pulsa Buscar y elige la pool', '⚠️'); return; }
       p.rangeMode = document.getElementById('paRMode').value;
       p.rangeTok = document.getElementById('paRTok').value.trim().toUpperCase() || p.tokenA;
       p.rangeLo = parseFloat(document.getElementById('paRLo').value) || 0;
@@ -6323,6 +6348,17 @@ html[data-skin="cristal"]:not([data-theme="light"]) .ei {color:#ffb547;}
       box.innerHTML = rows.length ? rows.map(r => `<div class="glass-inner clickable pa-hit mb-1" data-id="${escapeHtml(r.id)}" onclick="pickPoolApyId('${src}','${escapeHtml(r.id)}')" style="padding:0.45rem 0.6rem;"><div class="flex justify-between gap-2"><strong class="xs">${escapeHtml(r.title)}</strong><strong class="xs c-emerald">${r.apy !== null && Number.isFinite(r.apy) ? r.apy.toFixed(1) + '%' : '—'}</strong></div><div class="xs muted" style="font-size:0.75rem;word-break:break-all;">${escapeHtml(r.sub)}</div></div>`).join('') : '<div class="xs muted">Sin resultados. Prueba con menos palabras (ej. solo «TSLA»).</div>';
     }
 
+    function pmRateSync() {
+      const k = document.getElementById('pmKind'), out = document.getElementById('pmRateOut'); if (!k || !out) return;
+      const v = parseFloat(document.getElementById('pmEditApr').value) || 0, n = parseInt(document.getElementById('pmComp').value, 10) || 0;
+      document.getElementById('pmEditAprLbl').textContent = (k.value === 'apr' ? 'APR' : 'APY') + ' %';
+      out.innerHTML = k.value === 'apr' ? `APR ${pctS(v)} → <b>APY ${pctS(aprToApy(v, n))}</b>${n ? '' : ' (sin reinvertir son iguales)'}` : `APY ${pctS(v)} → <b>APR ${pctS(apyToApr(v, n))}</b>${n ? '' : ' (sin reinvertir son iguales)'}`;
+    }
+    function usePoolHarvestApr(id) {
+      const p = state.defiStrategy.pools.find(x => x.id === id); if (!p) return;
+      p.apySrc = 'harvest'; saveState(true); renderAll(); openPoolDetail(id); toast('APR calculado con tus cosechas', '📈');
+    }
+    window.pmRateSync = pmRateSync; window.usePoolHarvestApr = usePoolHarvestApr;
     function savePoolMeta(e, id) {
       e.preventDefault();
       const p = state.defiStrategy.pools.find(x => x.id === id);
@@ -6330,6 +6366,8 @@ html[data-skin="cristal"]:not([data-theme="light"]) .ei {color:#ffb547;}
       p.currentVal = parseFloat(document.getElementById('pmEditVal').value) || 0;
       const newApr = parseFloat(document.getElementById('pmEditApr').value) || 0;
       if (newApr !== Number(p.nominalApr)) { p.nominalApr = newApr; p.apyAt = Date.now(); }
+      p.rateKind = document.getElementById('pmKind').value === 'apr' ? 'apr' : 'apy';
+      p.compound = parseInt(document.getElementById('pmComp').value, 10) || 0;
       p.daysActive = Math.max(1, parseInt(document.getElementById('pmEditDays').value, 10) || 30);
       p.openedAt = Date.now() - p.daysActive * 86400000;
       const newStatus = document.getElementById('pmEditStatus').value;
@@ -6722,7 +6760,7 @@ html[data-skin="cristal"]:not([data-theme="light"]) .ei {color:#ffb547;}
       const wOpts = state.wallets.map(w => `<option value="${w.id}">${escapeHtml(w.code)}</option>`).join('');
       openModal({
         badge: 'Estrategia 2 Fases', title: '+ Añadir Nueva Pool',
-        body: `<form onsubmit="submitAddPool(event)" class="grid grid-2"><div class="xs muted" style="grid-column:span 2;">Al crearla te propongo su APY en vivo de Beefy o DefiLlama: toca el resultado correcto y guarda.</div><div><label class="field-label" for="npPh">Fase</label><select id="npPh" class="select"><option value="1">Fase 1 (Base)</option><option value="2">Fase 2 (Satélite)</option></select></div><div><label class="field-label" for="npW">Wallet</label><select id="npW" class="select" onchange="fillPaySelect('npPay', this.value, true)">${wOpts}</select></div><div><label class="field-label" for="npPair">Par</label><input id="npPair" class="input" required placeholder="SOL / USDC" /></div><div><label class="field-label" for="npPr">Protocolo</label><input id="npPr" class="input" placeholder="Raydium" /></div><div><label class="field-label" for="npBase">Base ($)</label><input id="npBase" type="number" step="any" class="input" value="100" /></div><div><label class="field-label" for="npApr">APY %</label><input id="npApr" type="number" step="any" class="input" value="40" /></div><div style="grid-column:span 2;"><label class="field-label" for="npPay">Pagar con</label><select id="npPay" class="select"></select></div><div style="grid-column:span 2;"><button type="submit" class="btn btn-btc w-full">Crear Pool</button></div></form>`
+        body: `<form onsubmit="submitAddPool(event)" class="grid grid-2"><div class="xs muted" style="grid-column:span 2;">Al crearla te propongo su APY en vivo de Beefy o DefiLlama: toca el resultado correcto y guarda.</div><div><label class="field-label" for="npPh">Fase</label><select id="npPh" class="select"><option value="1">Fase 1 (Base)</option><option value="2">Fase 2 (Satélite)</option></select></div><div><label class="field-label" for="npW">Wallet</label><select id="npW" class="select" onchange="fillPaySelect('npPay', this.value, true)">${wOpts}</select></div><div><label class="field-label" for="npPair">Par</label><input id="npPair" class="input" required placeholder="SOL / USDC" /></div><div><label class="field-label" for="npPr">Protocolo</label><input id="npPr" class="input" placeholder="Raydium" /></div><div><label class="field-label" for="npBase">Base ($)</label><input id="npBase" type="number" step="any" class="input" value="100" /></div><div><label class="field-label" for="npApr">Rentabilidad %</label><div style="display:flex;gap:5px"><input id="npApr" type="number" step="any" class="input" value="40" style="flex:1;min-width:0" /><select id="npKind" class="select" aria-label="¿Es APR o APY?" style="width:82px"><option value="apr">APR</option><option value="apy" selected>APY</option></select></div></div><div style="grid-column:span 2;"><label class="field-label" for="npPay">Pagar con</label><select id="npPay" class="select"></select></div><div style="grid-column:span 2;"><button type="submit" class="btn btn-btc w-full">Crear Pool</button></div></form>`
       });
       fillPaySelect('npPay', document.getElementById('npW').value, true);
     }
@@ -6734,7 +6772,7 @@ html[data-skin="cristal"]:not([data-theme="light"]) .ei {color:#ffb547;}
       const pay = payFrom(document.getElementById('npPay')?.value || 'none', document.getElementById('npW').value, base);
       if (!pay) { toast('No hay suficiente saldo ahí: elige otra fuente o «No descontar»', '⚠️'); return; }
       const newId = 'p-' + Date.now();
-      state.defiStrategy.pools.push({ fundedBy: pay, id: newId, phase: parseInt(document.getElementById('npPh').value, 10), walletId: document.getElementById('npW').value, pair, tokenA: a || 'TOK', tokenB: b || 'USD', proto: document.getElementById('npPr').value.trim() || 'DeFi', nominalApr: parseFloat(document.getElementById('npApr').value) || 0, apySrc: 'manual', apyId: '', apyAt: Date.now(), rangeMode: 'none', daysActive: 1, openedAt: Date.now(), baseCapital: base, feesReinvUsd: 0, feeTokens: {}, currentVal: base, status: 'En Rango', outOfRangeSince: null, history: [] });
+      state.defiStrategy.pools.push({ fundedBy: pay, id: newId, phase: parseInt(document.getElementById('npPh').value, 10), walletId: document.getElementById('npW').value, pair, tokenA: a || 'TOK', tokenB: b || 'USD', proto: document.getElementById('npPr').value.trim() || 'DeFi', nominalApr: parseFloat(document.getElementById('npApr').value) || 0, rateKind: document.getElementById('npKind').value === 'apr' ? 'apr' : 'apy', apySrc: 'manual', apyId: '', apyAt: Date.now(), rangeMode: 'none', daysActive: 1, openedAt: Date.now(), baseCapital: base, feesReinvUsd: 0, feeTokens: {}, currentVal: base, status: 'En Rango', outOfRangeSince: null, history: [] });
       saveState(true); renderAll(); toast(`Pool ${pair} creada`);
       { const np = state.defiStrategy.pools.find(x => x.id === newId); if (np) pfxOpen(np, Number(np.currentVal) || base); }
       // Abre la ficha y propone el APY en vivo (Beefy o DefiLlama) para confirmarlo con un toque
