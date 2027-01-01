@@ -5230,11 +5230,12 @@ html[data-skin="cristal"]:not([data-theme="light"]) .ei {color:#ffb547;}
       openModal({
         badge: 'Depósito (Lending)', title: '🏦 Prestar al protocolo',
         body: `<form onsubmit="saveDeposit(event)" class="grid grid-2" id="depForm">
-          <div class="xs muted" style="grid-column:span 2;">Para lo que depositas en un protocolo de préstamos sin pedir nada prestado: genera interés y no tiene riesgo de liquidación. Si más adelante pides prestado, edítalo y añade la deuda.</div>
+          <div class="xs muted" style="grid-column:span 2;">Para lo que depositas en un protocolo de préstamos. Sin pedir prestado genera interés y no tiene riesgo de liquidación. Si pides prestado, pon la deuda aquí o más tarde al editarlo.</div>
           <div><label class="field-label" for="depW">Wallet</label><select id="depW" class="select" onchange="depSync()">${state.wallets.map(w => `<option value="${w.id}" ${w.id === w0 ? 'selected' : ''}>${escapeHtml(w.code)} · ${escapeHtml(w.name)}</option>`).join('')}</select></div>
           <div><label class="field-label" for="depProto">Protocolo</label><input id="depProto" class="input" list="depProtoList" value="HyperLend" autocomplete="off" oninput="depSync()" required /><datalist id="depProtoList">${DEP_PROTOS.map(p => `<option value="${p}"></option>`).join('')}</datalist></div>
           <div><label class="field-label" for="depAsset">Activo depositado</label><input id="depAsset" class="input" value="USDC" autocomplete="off" oninput="depSync()" required /></div>
           <div><label class="field-label" for="depAmt">Importe ($)</label><input id="depAmt" type="number" step="any" min="0" inputmode="decimal" class="input" placeholder="1000" oninput="depSync()" required /></div>
+          <div style="grid-column:span 2;"><label class="field-label" for="depDebt">Pido prestado ($) · opcional</label><input id="depDebt" type="number" step="any" min="0" inputmode="decimal" class="input" placeholder="0 · solo depósito" oninput="depSync()" /></div>
           <div style="grid-column:span 2;"><label class="field-label" for="depFrom">¿De dónde sale el dinero?</label><select id="depFrom" class="select" onchange="depSync()"></select></div>
           <div style="grid-column:span 2;"><label class="field-label" for="depApySrc">APY en vivo (DefiLlama)</label><select id="depApySrc" class="select" onchange="depSync()"></select>
             <div id="depApyIdWrap" style="margin-top:6px;display:none"><input id="depApyId" class="input" placeholder="ID de la pool (defillama.com/yields/pool/…)" oninput="depSync()" /></div>
@@ -5274,6 +5275,8 @@ html[data-skin="cristal"]:not([data-theme="light"]) .ei {color:#ffb547;}
       else if (!opt || !opt.dataset.apy) lines.push(apySel.value === 'custom' ? 'Pega el ID de la pool para leer su APY en vivo.' : 'Sin APY en vivo: escribe el APY a mano o elige una pool.');
       if (src) lines.push(amt > src.max + 0.005 ? `⚠️ Ahí solo tienes ${fmtUSD(src.max)}.` : 'Es un traspaso, no una compra: se lleva su coste y tu ROI no cambia.');
       else lines.push('Cuenta como capital nuevo aportado.');
+      const dDebt = Math.max(0, parseFloat(($('depDebt') || {}).value) || 0);
+      if (dDebt > 0) lines.push(amt > 0 ? `🏦 Préstamo de ${fmtUSD(dDebt)} contra ${fmtUSD(amt)} · LTV ${(dDebt / amt * 100).toFixed(1)} %. Al guardar se abre el editor para poner el APY del préstamo.<br>💡 Apunta los ${fmtUSD(dDebt)} prestados donde los tengas (spot o colchón); si no, tu patrimonio baja esa cantidad.` : '🏦 Pon el importe depositado para calcular el LTV.');
       $('depHint').innerHTML = lines.join('<br>');
     }
     function saveDeposit(e) {
@@ -5301,6 +5304,8 @@ html[data-skin="cristal"]:not([data-theme="light"]) .ei {color:#ffb547;}
       const man = apySrc === '' ? ($('depApyMan').value || '').trim() : '';
       state.defi.push({ id: 'd-' + Date.now(), walletId: w, proto, asset, cat: isStableAsset(asset) ? 'Stable' : 'Lending', val: +amt.toFixed(2), baseCost: +base.toFixed(2), debt: 0,
         apy: man ? (/%/.test(man) ? man : man + '%') : '', status: 'Depósito', apySrc: lid ? 'llama' : 'manual', apyId: lid || '' });
+      const dDebt = Math.max(0, parseFloat(($('depDebt') || {}).value) || 0);
+      if (dDebt > 0) { const nd = state.defi[state.defi.length - 1]; lendFromPosition(nd, dDebt); saveState(true); renderAll(); toast(`Préstamo en ${proto} guardado · falta el APY del préstamo`, '🏦'); openEditLendModal(nd.id); fetchLiveApy(true); return; }
       saveState(true); closeModal(); renderAll();
       toast(`Depósito en ${proto} guardado · ${fmtUSD(amt)} ${asset}`, '🏦');
       if (lid) fetchLiveApy(true);
@@ -5349,6 +5354,18 @@ html[data-skin="cristal"]:not([data-theme="light"]) .ei {color:#ffb547;}
         const p = defiPoolCandidates({ proto: d.proto, asset: c.raw }, arr).sort((a, b) => (b.tvlUsd || 0) - (a.tvlUsd || 0))[0];
         if (p) d.collApy[c.raw] = { id: p.pool, last: Number(p.apy) };
       });
+    }
+    // Convierte una posición sin deuda (p. ej. «USDC» con valor 1.000 $) en préstamo: colateral «USDC (1000)» + deuda
+    function lendFromPosition(d, debt) {
+      if (!parseCollateral(d.asset).length) {
+        const tok = (String(d.asset || '').match(/[A-Za-z][A-Za-z0-9.]*/) || [''])[0];
+        const t = canonTicker(tok), px = tok ? (isStable(t) ? 1 : priceOf(t)) : 0, v = Number(d.val) || 0;
+        if (tok && px > 0 && v > 0) d.asset = `${tok} (${fmtQty(v / px)})`;
+        if (tok && d.apySrc === 'llama' && d.apyId) { d.collApy = d.collApy || {}; d.collApy[tok] = { id: d.apyId, last: Number(d.apyLast) || undefined }; }
+      }
+      d.debt = debt; d.debtAsset = d.debtAsset || 'USDC'; d.cat = 'Lending'; d.status = 'Préstamo';
+      d.apySrc = 'manual'; d.apyId = ''; d.accAt = Date.now();
+      if (llamaListMem) lendAutoLink(d, llamaListMem.arr);
     }
     async function openEditLendModal(id) {
       const d = state.defi.find(x => x.id === id); if (!d) return;
@@ -5445,7 +5462,7 @@ html[data-skin="cristal"]:not([data-theme="light"]) .ei {color:#ffb547;}
       if (!llamaListMem) await loadLlamaList(false).catch(() => null);
       openModal({
         badge: 'Editar DeFi / Lending', title: `✏️ ${d.proto} (${d.asset})`,
-        body: `<form onsubmit="saveEditDefi(event, '${d.id}')" class="grid grid-2"><div><label class="field-label" for="edVal">Valor Actual ($)</label><input id="edVal" type="number" step="any" class="input" value="${d.val}" required /></div><div><label class="field-label" for="edBase">Coste Base ($)</label><input id="edBase" type="number" step="any" class="input" value="${d.baseCost ?? d.val}" required /></div><div><label class="field-label" for="edApy">APY / Rendimiento</label><input id="edApy" class="input" value="${escapeHtml(d.apy || '')}" /></div><div><label class="field-label" for="edStatus">Estado</label><input id="edStatus" class="input" value="${escapeHtml(d.status || '')}" /></div><div style="grid-column:span 2;"><label class="field-label" for="edApySrc">APY en vivo (DefiLlama, sin dirección de wallet)</label><select id="edApySrc" class="select" onchange="document.getElementById('edApyIdWrap').style.display=this.value==='custom'?'':'none'"><option value="">No · usar el texto de arriba</option>${defiApyOptions(d)}<option value="custom" ${d.apySrc === 'llama' && d.apyId && !defiPoolCandidates(d, llamaListMem && llamaListMem.arr).some(p => p.pool === d.apyId) ? 'selected' : ''}>Otro ID de pool de DefiLlama…</option></select><div id="edApyIdWrap" style="margin-top:6px;${d.apySrc === 'llama' && d.apyId && !defiPoolCandidates(d, llamaListMem && llamaListMem.arr).some(p => p.pool === d.apyId) ? '' : 'display:none'}"><input id="edApyId" class="input" placeholder="ID de la pool (defillama.com/yields/pool/…)" value="${escapeHtml(d.apyId || '')}" /></div></div><div style="grid-column:span 2;"><button type="submit" class="btn btn-btc w-full">Guardar</button></div></form>`,
+        body: `<form onsubmit="saveEditDefi(event, '${d.id}')" class="grid grid-2"><div><label class="field-label" for="edVal">Valor Actual ($)</label><input id="edVal" type="number" step="any" class="input" value="${d.val}" required /></div><div><label class="field-label" for="edBase">Coste Base ($)</label><input id="edBase" type="number" step="any" class="input" value="${d.baseCost ?? d.val}" required /></div><div><label class="field-label" for="edApy">APY / Rendimiento</label><input id="edApy" class="input" value="${escapeHtml(d.apy || '')}" /></div><div><label class="field-label" for="edStatus">Estado</label><input id="edStatus" class="input" value="${escapeHtml(d.status || '')}" /></div><div style="grid-column:span 2;"><label class="field-label" for="edDebt">Deuda ($) · si pides prestado contra esta posición</label><input id="edDebt" type="number" step="any" min="0" inputmode="decimal" class="input" value="0" /><div class="xs muted mt-1">Con deuda pasa a ser un préstamo: se abrirá el editor de colateral, deuda y APY. Apunta lo prestado donde lo tengas (spot o colchón), o tu patrimonio bajará esa cantidad.</div></div><div style="grid-column:span 2;"><label class="field-label" for="edApySrc">APY en vivo (DefiLlama, sin dirección de wallet)</label><select id="edApySrc" class="select" onchange="document.getElementById('edApyIdWrap').style.display=this.value==='custom'?'':'none'"><option value="">No · usar el texto de arriba</option>${defiApyOptions(d)}<option value="custom" ${d.apySrc === 'llama' && d.apyId && !defiPoolCandidates(d, llamaListMem && llamaListMem.arr).some(p => p.pool === d.apyId) ? 'selected' : ''}>Otro ID de pool de DefiLlama…</option></select><div id="edApyIdWrap" style="margin-top:6px;${d.apySrc === 'llama' && d.apyId && !defiPoolCandidates(d, llamaListMem && llamaListMem.arr).some(p => p.pool === d.apyId) ? '' : 'display:none'}"><input id="edApyId" class="input" placeholder="ID de la pool (defillama.com/yields/pool/…)" value="${escapeHtml(d.apyId || '')}" /></div></div><div style="grid-column:span 2;"><button type="submit" class="btn btn-btc w-full">Guardar</button></div></form>`,
         foot: `<button type="button" class="btn-del-pool" onclick="deleteDefiConfirm('${d.id}')">${ICONS_S7.trash} <span>Eliminar posición</span></button>
           <button type="button" class="btn btn-ghost" onclick="closeModal()">Cerrar</button>`
       });
@@ -5552,10 +5569,12 @@ html[data-skin="cristal"]:not([data-theme="light"]) .ei {color:#ffb547;}
       d.baseCost = parseFloat(document.getElementById('edBase').value) || 0;
       d.apy = document.getElementById('edApy').value.trim();
       d.status = document.getElementById('edStatus').value.trim();
+      const newDebt = Math.max(0, parseFloat(document.getElementById('edDebt')?.value) || 0);
       const src = document.getElementById('edApySrc').value;
       const lid = src === 'custom' ? (document.getElementById('edApyId').value.trim().match(/[0-9a-f]{8}-[0-9a-f-]{27}/i) || [''])[0] : src;
       if (lid !== d.apyId) delete d.apyLast;
       d.apySrc = lid ? 'llama' : 'manual'; d.apyId = lid;
+      if (newDebt > 0) { lendFromPosition(d, newDebt); saveState(true); renderAll(); toast(`${d.proto} ahora es un préstamo · completa el colateral y la deuda`, '🏦'); openEditLendModal(d.id); fetchLiveApy(true); return; }
       saveState(true); closeModal(); renderAll(); toast('Posición DeFi actualizada');
       if (lid) fetchLiveApy(true);
     }
