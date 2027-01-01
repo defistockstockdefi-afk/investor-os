@@ -5404,6 +5404,7 @@ html[data-skin="cristal"]:not([data-theme="light"]) .ei {color:#ffb547;}
           <label class="ln-chk mt-2"><input type="checkbox" id="lnAcc" ${d.accrue ? 'checked' : ''} onchange="lnSync()" /> <span>Sumar los intereses automáticamente<br><small class="muted">El colateral y la deuda crecen solos con su APY. Cuando copies los números de ${escapeHtml(d.proto)}, se reajusta.</small></span></label>
           <div class="glass-inner xs mt-2" id="lnSum" aria-live="polite"></div>
           <button type="submit" class="btn btn-btc w-full mt-3">Guardar préstamo</button>
+          <button type="button" class="btn btn-glass btn-sm w-full mt-2" onclick="openWithdrawDefiModal('${d.id}')">− Retirar colateral</button>
         </form>`,
         foot: `<button type="button" class="btn-del-pool" onclick="deleteDefiConfirm('${d.id}')">${ICONS_S7.trash} <span>Eliminar posición</span></button>
           <button type="button" class="btn btn-ghost" onclick="closeModal()">Cerrar</button>`
@@ -5455,6 +5456,127 @@ html[data-skin="cristal"]:not([data-theme="light"]) .ei {color:#ffb547;}
       if (Object.values(d.collApy).some(c => c.id)) fetchLiveApy(true);
     }
     window.openEditLendModal = openEditLendModal; window.lnSync = lnSync; window.lnAddRow = lnAddRow; window.saveEditLend = saveEditLend;
+    // ---- Retirar capital (pools, depósitos y préstamos) sin cerrar la posición ----
+    // El coste sale en proporción a lo retirado, así el ROI de lo que queda no cambia. El dinero va a donde elijas.
+    function wdDestHtml(walletId, excludeId, defName) {
+      const dests = moveDestinations(walletId, excludeId).filter(x => isStableAsset(x.d.asset) || x.same);
+      return `<div><label class="field-label" for="wdDest">¿A dónde va el dinero?</label>
+        <select id="wdDest" class="select" onchange="wdSync()">
+          <option value="btc">🛒 Comprar BTC con ello (abre la compra ya pagada)</option>
+          ${dests.map(x => `<option value="${escapeHtml(x.key)}">Sumarlo a ${escapeHtml(x.label)}</option>`).join('')}
+          <option value="new">Pasarlo a una posición líquida nueva</option>
+          <option value="none">Sale de la app (lo gasto o lo saco a un banco)</option>
+        </select></div>
+        <div class="wd-new"><label class="field-label" for="wdName">Nombre de la posición nueva</label><input id="wdName" class="input" value="${escapeHtml(defName)}" /></div>`;
+    }
+    // Lleva amt (con su coste base) al destino. Devuelve la posición destino (o null si sale de la app).
+    function wdMoveTo(dest, amt, base, walletId, name, label) {
+      let to = null;
+      if (dest === 'new' || dest === 'btc') {
+        to = { id: 'd-' + Date.now(), walletId, proto: 'Cartera', asset: name, cat: isStableAsset(name) ? 'Stable' : 'Cartera', val: +amt.toFixed(2), baseCost: +base.toFixed(2), apy: '', status: 'Líquido' };
+        if (dest === 'btc') to.tmpBuy = true;   // se borra sola cuando la compra la deja a 0
+        state.defi.push(to);
+      } else if (dest.startsWith('defi:')) {
+        to = state.defi.find(x => 'defi:' + x.id === dest);
+        if (to) { const b0 = Number(to.baseCost ?? to.val) || 0; to.val = +((Number(to.val) || 0) + amt).toFixed(2); to.baseCost = +(b0 + base).toFixed(2); }
+      }
+      state.notes = state.notes || [];
+      state.notes.unshift({ id: 'n-' + Date.now(), date: todayLocal(), cat: 'Traspaso', text: `Retirado ${fmtUSD(amt)} de ${label}` + (to ? ` → ${to.proto} · ${to.asset}` : ' → fuera de la app') });
+      return to;
+    }
+    function wdAfter(dest, to, amt, walletId) {   // si va a comprar BTC, abre la compra ya rellena y pagada con lo retirado
+      if (dest !== 'btc' || !to) return;
+      setTimeout(() => {
+        try {
+          openBuyModal('BTC');
+          const w = document.getElementById('byWal'); if (w) { w.value = walletId; buyPayOpts(); }
+          const pay = document.getElementById('byPay'); if (pay) pay.value = 'defi:' + to.id;
+          const u = document.getElementById('byUsd'); if (u) { u.value = +amt.toFixed(2); buyCalc('usd'); }
+        } catch (e) { console.error(e); }
+      }, 120);
+    }
+    let wdCtx = null;
+    function wdOpen(ctx) {
+      wdCtx = ctx;
+      openModal({ badge: 'Retirar capital', title: `− Retirar de ${ctx.title}`,
+        body: `<form onsubmit="wdSubmit(event)" class="grid" style="gap:.7rem" id="wdForm">
+          <div class="xs muted">${ctx.intro}</div>
+          ${ctx.tokRows || ''}
+          <div class="wd-usd"><label class="field-label" for="wdUsd">Importe que retiras ($)</label><input id="wdUsd" type="number" step="any" min="0" inputmode="decimal" class="input" placeholder="0" oninput="wdSync()" ${ctx.tokRows ? '' : 'required'} />
+            <div class="flex gap-2 mt-1">${[25, 50, 100].map(p => `<button type="button" class="btn btn-glass btn-sm" onclick="wdPct(${p})">${p === 100 ? 'Todo' : p + ' %'}</button>`).join('')}</div></div>
+          ${wdDestHtml(ctx.walletId, ctx.excludeId, ctx.newName)}
+          <div class="glass-inner xs" id="wdHint" aria-live="polite"></div>
+          <button type="submit" class="btn btn-btc w-full">Retirar</button>
+        </form>`,
+        foot: `<button type="button" class="btn btn-ghost" onclick="${ctx.back}">Cancelar</button>` });
+      wdSync();
+    }
+    function wdAmt() {
+      if (wdCtx && wdCtx.tokRows) { const t = document.getElementById('wdTok'), q = parseFloat(document.getElementById('wdQty').value) || 0; const c = wdCtx.toks.find(x => x.raw === t.value); return c ? { usd: q * c.px, q, c } : { usd: 0, q: 0 }; }
+      return { usd: Math.max(0, parseFloat(document.getElementById('wdUsd').value) || 0) };
+    }
+    function wdPct(p) {
+      if (wdCtx.tokRows) { const t = document.getElementById('wdTok'), c = wdCtx.toks.find(x => x.raw === t.value); if (c) document.getElementById('wdQty').value = +(c.q * p / 100).toFixed(8); }
+      else document.getElementById('wdUsd').value = +(wdCtx.max * p / 100).toFixed(2);
+      wdSync();
+    }
+    function wdSync() {
+      if (!document.getElementById('wdForm')) return;
+      const dest = document.getElementById('wdDest').value;
+      document.querySelector('#wdForm .wd-new').style.display = dest === 'new' ? '' : 'none';
+      const u = document.querySelector('#wdForm .wd-usd'); if (wdCtx.tokRows) u.style.display = 'none';
+      const a = wdAmt(), lines = [];
+      if (a.usd > wdCtx.max + 0.01) lines.push(`⚠️ Solo hay ${fmtUSD(wdCtx.max)}.`);
+      else if (a.usd > 0) {
+        const share = wdCtx.max > 0 ? a.usd / wdCtx.max : 0;
+        lines.push(`Retiras <b>${fmtUSD(a.usd)}</b> (${(share * 100).toFixed(1)} %). Queda <b>${fmtUSD(wdCtx.max - a.usd)}</b>${share > 0.999 ? ' (la posición queda a 0; puedes eliminarla después)' : ''}.`);
+        lines.push(`El coste baja ${fmtUSD(wdCtx.base * share)}: el ROI de lo que queda no cambia.`);
+        if (wdCtx.ltv) { const l = wdCtx.ltv(a); if (l !== null) lines.push(l); }
+      }
+      lines.push(dest === 'btc' ? 'Al retirar se abre «Registrar compra» de BTC ya pagada con este dinero.' : dest === 'none' ? 'Ese dinero deja de contar en tu patrimonio.' : 'Es un traspaso, no una venta.');
+      document.getElementById('wdHint').innerHTML = lines.join('<br>');
+    }
+    function wdSubmit(e) {
+      e.preventDefault();
+      const a = wdAmt(); if (!(a.usd > 0)) { toast('Pon cuánto retiras', '⚠️'); return; }
+      if (a.usd > wdCtx.max + 0.01) { toast(`Solo hay ${fmtUSD(wdCtx.max)}`, '⚠️'); return; }
+      const dest = document.getElementById('wdDest').value, share = Math.min(1, wdCtx.max > 0 ? a.usd / wdCtx.max : 0), base = wdCtx.base * share;
+      const name = (document.getElementById('wdName')?.value || '').trim() || wdCtx.newName;
+      wdCtx.apply(a, share, base);
+      const to = wdMoveTo(dest, a.usd, base, wdCtx.walletId, dest === 'btc' ? `USDC para comprar BTC` : name, wdCtx.label);
+      if (wdCtx.hist) { wdCtx.hist.toId = to ? to.id : ''; wdCtx.hist.detail = to ? `→ ${to.proto} · ${to.asset}` : '→ fuera de la app'; }
+      saveState(true); closeModal(); renderAll();
+      toast(`Retirado ${fmtUSD(a.usd)} de ${wdCtx.label}`, '💸');
+      wdAfter(dest, to, a.usd, wdCtx.walletId);
+    }
+    function openWithdrawPoolModal(id) {
+      const p = state.defiStrategy.pools.find(x => x.id === id); if (!p) return;
+      const val = Number(p.currentVal) || 0;
+      wdOpen({ title: p.pair, label: `pool ${p.pair}`, walletId: p.walletId, excludeId: null, max: val, base: Number(p.baseCapital) || 0, back: `openPoolDetail('${p.id}')`,
+        newName: `USDC retirado de ${p.pair}`, intro: `Sacas una parte de la pool sin cerrarla. Valor actual: <b>${fmtUSD(val)}</b>.`,
+        apply: (a, share, base) => { p.currentVal = +(val - a.usd).toFixed(2); p.baseCapital = +Math.max(0, (Number(p.baseCapital) || 0) - base).toFixed(2); const h = { id: 'h-' + Date.now(), type: 'withdraw', date: todayLocal(), usd: +a.usd.toFixed(2), base: +base.toFixed(2), detail: 'Retiro de capital' }; (p.history = p.history || []).unshift(h); wdCtx.hist = h; } });
+    }
+    function openWithdrawDefiModal(id) {
+      const d = state.defi.find(x => x.id === id); if (!d) return;
+      const hasDebt = (Number(d.debt) || 0) > 0;
+      if (!hasDebt) {
+        const val = Number(d.val) || 0;
+        return wdOpen({ title: `${d.proto} · ${d.asset}`, label: `${d.proto} · ${d.asset}`, walletId: d.walletId, excludeId: d.id, max: val, base: Number(d.baseCost ?? d.val) || 0, back: `openEditDefiModal('${d.id}')`,
+          newName: `${isStableAsset(d.asset) ? 'USDC' : d.asset} retirado de ${d.proto}`, intro: `Sacas una parte del depósito sin cerrarlo. Valor actual: <b>${fmtUSD(val)}</b>.`,
+          apply: (a, share, base) => { d.val = +(val - a.usd).toFixed(2); d.baseCost = +Math.max(0, (Number(d.baseCost ?? val) || 0) - base).toFixed(2); } });
+      }
+      // préstamo: se retira colateral (un token)
+      const toks = parseCollateral(d.asset).map(c => ({ ...c, px: isStable(c.t) ? 1 : priceOf(c.t) })).filter(c => c.px > 0);
+      if (!toks.length) { toast('Sin precio en vivo para el colateral', '⚠️'); return; }
+      const col = toks.reduce((s, c) => s + c.q * c.px, 0), debt = Number(d.debt) || 0;
+      wdOpen({ title: `${d.proto} (colateral)`, label: `colateral de ${d.proto}`, walletId: d.walletId, excludeId: d.id, max: col, base: Number(d.baseCost ?? 0) || 0, back: `openEditDefiModal('${d.id}')`, toks,
+        newName: `Retirado de ${d.proto}`, intro: `Sacas colateral sin cerrar el préstamo. Colateral <b>${fmtUSD(col)}</b> · deuda <b>${fmtUSD(debt)}</b> · LTV <b>${(debt / col * 100).toFixed(1)} %</b>.`,
+        tokRows: `<div class="grid grid-2" style="gap:.6rem"><div><label class="field-label" for="wdTok">Token</label><select id="wdTok" class="select" onchange="wdSync()">${toks.map(c => `<option value="${escapeHtml(c.raw)}">${escapeHtml(c.raw)} · ${fmtQty(c.q)}</option>`).join('')}</select></div>
+          <div><label class="field-label" for="wdQty">Cantidad que retiras</label><input id="wdQty" type="number" step="any" min="0" inputmode="decimal" class="input" placeholder="0" oninput="wdSync()" required /></div></div>`,
+        ltv: a => { const left = col - a.usd; if (!(left > 0)) return '<span class="c-crimson">⛔ No puedes sacar todo el colateral con deuda pendiente.</span>'; const l = debt / left * 100; return `LTV después: <b class="${l >= (state.riskCfg?.ltvWarn || 60) ? 'c-crimson' : l >= (state.riskCfg?.safeLtv || 40) ? 'c-amber' : 'c-emerald'}">${l.toFixed(1)} %</b>`; },
+        apply: (a, share, base) => { const rows = parseCollateral(d.asset).map(c => ({ raw: c.raw, q: c.raw === a.c.raw ? Math.max(0, c.q - a.q) : c.q })); d.asset = collatStr(rows) || d.asset; d.baseCost = +Math.max(0, (Number(d.baseCost) || 0) - base).toFixed(2); } });
+    }
+    window.openWithdrawPoolModal = openWithdrawPoolModal; window.openWithdrawDefiModal = openWithdrawDefiModal; window.wdSync = wdSync; window.wdPct = wdPct; window.wdSubmit = wdSubmit;
     async function openEditDefiModal(id) {
       const d = state.defi.find(x => x.id === id);
       if (!d) return;
@@ -5464,6 +5586,7 @@ html[data-skin="cristal"]:not([data-theme="light"]) .ei {color:#ffb547;}
         badge: 'Editar DeFi / Lending', title: `✏️ ${d.proto} (${d.asset})`,
         body: `<form onsubmit="saveEditDefi(event, '${d.id}')" class="grid grid-2"><div><label class="field-label" for="edVal">Valor Actual ($)</label><input id="edVal" type="number" step="any" class="input" value="${d.val}" required /></div><div><label class="field-label" for="edBase">Coste Base ($)</label><input id="edBase" type="number" step="any" class="input" value="${d.baseCost ?? d.val}" required /></div><div><label class="field-label" for="edApy">APY / Rendimiento</label><input id="edApy" class="input" value="${escapeHtml(d.apy || '')}" /></div><div><label class="field-label" for="edStatus">Estado</label><input id="edStatus" class="input" value="${escapeHtml(d.status || '')}" /></div><div style="grid-column:span 2;"><label class="field-label" for="edDebt">Deuda ($) · si pides prestado contra esta posición</label><input id="edDebt" type="number" step="any" min="0" inputmode="decimal" class="input" value="0" /><div class="xs muted mt-1">Con deuda pasa a ser un préstamo: se abrirá el editor de colateral, deuda y APY. Apunta lo prestado donde lo tengas (spot o colchón), o tu patrimonio bajará esa cantidad.</div></div><div style="grid-column:span 2;"><label class="field-label" for="edApySrc">APY en vivo (DefiLlama, sin dirección de wallet)</label><select id="edApySrc" class="select" onchange="document.getElementById('edApyIdWrap').style.display=this.value==='custom'?'':'none'"><option value="">No · usar el texto de arriba</option>${defiApyOptions(d)}<option value="custom" ${d.apySrc === 'llama' && d.apyId && !defiPoolCandidates(d, llamaListMem && llamaListMem.arr).some(p => p.pool === d.apyId) ? 'selected' : ''}>Otro ID de pool de DefiLlama…</option></select><div id="edApyIdWrap" style="margin-top:6px;${d.apySrc === 'llama' && d.apyId && !defiPoolCandidates(d, llamaListMem && llamaListMem.arr).some(p => p.pool === d.apyId) ? '' : 'display:none'}"><input id="edApyId" class="input" placeholder="ID de la pool (defillama.com/yields/pool/…)" value="${escapeHtml(d.apyId || '')}" /></div></div><div style="grid-column:span 2;"><button type="submit" class="btn btn-btc w-full">Guardar</button></div></form>`,
         foot: `<button type="button" class="btn-del-pool" onclick="deleteDefiConfirm('${d.id}')">${ICONS_S7.trash} <span>Eliminar posición</span></button>
+          <button type="button" class="btn btn-glass btn-sm" onclick="openWithdrawDefiModal('${d.id}')">− Retirar</button>
           <button type="button" class="btn btn-ghost" onclick="closeModal()">Cerrar</button>`
       });
     }
@@ -6056,7 +6179,7 @@ html[data-skin="cristal"]:not([data-theme="light"]) .ei {color:#ffb547;}
 
       const typeLabels = {
         reinvest: 'Reinvertir Fees', feeToken: 'Fee Token', harvest: 'Cosecha 70/30',
-        capital: 'Aportar Capital', feeIn: 'Fees a la pool', valSync: 'Ajuste de valor', extract30: 'Extraer +30%'
+        capital: 'Aportar Capital', withdraw: 'Retirar capital', feeIn: 'Fees a la pool', valSync: 'Ajuste de valor', extract30: 'Extraer +30%'
       };
 
       const histHtml = (p.history || []).map(h => `
@@ -6238,6 +6361,7 @@ html[data-skin="cristal"]:not([data-theme="light"]) .ei {color:#ffb547;}
           <div class="grid grid-2 mb-2">
             <button type="button" class="btn btn-btc w-full" onclick="openReinvestFeesModal('${p.id}')">+ Reinvertir Fees ($)</button>
             <button type="button" class="btn btn-glass w-full" onclick="openAddPoolCapModal('${p.id}')">+ Aportar Capital</button>
+            <button type="button" class="btn btn-glass w-full mt-2" onclick="openWithdrawPoolModal('${p.id}')">− Retirar capital</button>
           </div>
           <div class="grid mb-3" style="gap:0.5rem;">
             <button type="button" class="btn btn-glass w-full" style="justify-content:flex-start;padding-left:0.95rem;" onclick="openHarvestPoolModal('${p.id}')">🌾 Cosechar al Bote (70/30)</button>
@@ -6671,6 +6795,10 @@ html[data-skin="cristal"]:not([data-theme="light"]) .ei {color:#ffb547;}
         state.defiStrategy.totalHarvestedUsd = Math.max(0, state.defiStrategy.totalHarvestedUsd - usd);
         state.defiStrategy.satelliteAmmoUsd = Math.max(0, state.defiStrategy.satelliteAmmoUsd - usd * 0.70);
         state.defiStrategy.btcTaxPotUsd = Math.max(0, state.defiStrategy.btcTaxPotUsd - usd * 0.30);
+      } else if (h.type === 'withdraw') {
+        const to = h.toId && state.defi.find(x => x.id === h.toId);
+        if (to) { to.val = +Math.max(0, (Number(to.val) || 0) - usd).toFixed(2); to.baseCost = +Math.max(0, (Number(to.baseCost) || 0) - (Number(h.base) || 0)).toFixed(2); }
+        p.currentVal += usd; p.baseCapital = (Number(p.baseCapital) || 0) + (Number(h.base) || 0);
       } else if (h.type === 'extract30') {
         p.currentVal += usd;
         state.defiStrategy.totalHarvestedUsd = Math.max(0, state.defiStrategy.totalHarvestedUsd - usd);
@@ -7846,6 +7974,7 @@ html[data-skin="cristal"]:not([data-theme="light"]) .ei {color:#ffb547;}
 
 
     function renderAll() {
+      if ((state.defi || []).some(d => d.tmpBuy && !(Number(d.val) > 0.005))) state.defi = state.defi.filter(d => !(d.tmpBuy && !(Number(d.val) > 0.005)));
       try { accrueLending(); } catch (e) { console.error(e); }
       updateBackupReminderUI();
       renderPreResetInfo();
